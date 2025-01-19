@@ -1,0 +1,46 @@
+import { pgTable, text, serial, integer, timestamp, decimal, jsonb } from "drizzle-orm/pg-core";
+import { createInsertSchema, createSelectSchema } from "drizzle-zod";
+
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  username: text("username").unique().notNull(),
+  password: text("password").notNull(),
+  preferences: jsonb("preferences"),
+  measurements: jsonb("measurements"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const products = pgTable("products", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  brand: text("brand").notNull(),
+  category: text("category").notNull(),
+  description: text("description").notNull(),
+  price: decimal("price").notNull(),
+  imageUrl: text("image_url").notNull(),
+  sizes: jsonb("sizes").notNull(),
+  colors: jsonb("colors").notNull(),
+  tags: jsonb("tags"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const priceHistory = pgTable("price_history", {
+  id: serial("id").primaryKey(),
+  productId: integer("product_id").references(() => products.id),
+  price: decimal("price").notNull(),
+  timestamp: timestamp("timestamp").defaultNow(),
+});
+
+export const userStyles = pgTable("user_styles", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id),
+  preferences: jsonb("preferences").notNull(),
+  favoriteColors: jsonb("favorite_colors"),
+  avoidedStyles: jsonb("avoided_styles"),
+  occasions: jsonb("occasions"),
+});
+
+export type InsertUser = typeof users.$inferInsert;
+export type SelectUser = typeof users.$inferSelect;
+export type InsertProduct = typeof products.$inferInsert;
+export type SelectProduct = typeof products.$inferSelect;
