@@ -39,6 +39,18 @@ export function registerRoutes(app: Express): Server {
     res.json({ message: "Style preferences updated" });
   });
 
+  // Chat API
+  app.post("/api/chat", async (req, res) => {
+    try {
+      const { message } = req.body;
+      // For now, just echo back a simple response
+      const response = "I received your message: " + message;
+      res.json({ response });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to process chat message" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
