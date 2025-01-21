@@ -7,31 +7,31 @@ export default function Navigation() {
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           <Link href="/">
-            <a className="flex items-center gap-2 font-semibold text-lg text-primary">
+            <span className="flex items-center gap-2 font-semibold text-lg text-primary">
               <span>TrendLens</span>
-            </a>
+            </span>
           </Link>
-          
+
           <div className="flex items-center gap-6">
             <Link href="/">
-              <a className="flex items-center gap-2 text-sm font-medium">
+              <span className="flex items-center gap-2 text-sm font-medium">
                 <Home className="h-4 w-4" />
                 <span>Home</span>
-              </a>
+              </span>
             </Link>
-            
+
             <Link href="/chat">
-              <a className="flex items-center gap-2 text-sm font-medium">
+              <span className="flex items-center gap-2 text-sm font-medium">
                 <MessageSquare className="h-4 w-4" />
                 <span>Style Chat</span>
-              </a>
+              </span>
             </Link>
-            
+
             <Link href="/size-guide">
-              <a className="flex items-center gap-2 text-sm font-medium">
+              <span className="flex items-center gap-2 text-sm font-medium">
                 <Ruler className="h-4 w-4" />
                 <span>Size Guide</span>
-              </a>
+              </span>
             </Link>
           </div>
         </div>
