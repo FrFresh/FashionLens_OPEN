@@ -37,18 +37,51 @@ export default function Home() {
         <Card>
           <CardContent className="p-6">
             <h2 className="text-2xl font-semibold mb-4">Style Analysis</h2>
-            <p className="text-muted-foreground">
-              Get personalized fashion recommendations based on your preferences
-            </p>
+            <div className="space-y-4">
+              <p className="text-muted-foreground">
+                Get personalized fashion recommendations based on your preferences
+              </p>
+              <div className="grid gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="h-2 w-2 rounded-full bg-primary"/>
+                  <span>Color Analysis</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="h-2 w-2 rounded-full bg-primary"/>
+                  <span>Fit Preferences</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="h-2 w-2 rounded-full bg-primary"/>
+                  <span>Style Profile</span>
+                </div>
+              </div>
+              <Button variant="outline" className="w-full">Analyze My Style</Button>
+            </div>
           </CardContent>
         </Card>
 
         <Card>
           <CardContent className="p-6">
             <h2 className="text-2xl font-semibold mb-4">Price Tracking</h2>
-            <p className="text-muted-foreground">
-              Track prices and get alerts for your favorite items
-            </p>
+            <div className="space-y-4">
+              <p className="text-muted-foreground">
+                Track prices and get alerts for your favorite items
+              </p>
+              <div className="h-[120px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={[
+                    { date: '2024-01', price: 89 },
+                    { date: '2024-02', price: 79 },
+                    { date: '2024-03', price: 95 }
+                  ]}>
+                    <Line type="monotone" dataKey="price" stroke="hsl(326, 73%, 45%)" />
+                    <XAxis dataKey="date" />
+                    <YAxis />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+              <Button variant="outline" className="w-full">Set Price Alert</Button>
+            </div>
           </CardContent>
         </Card>
       </section>

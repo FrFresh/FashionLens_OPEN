@@ -44,18 +44,22 @@ export function registerRoutes(app: Express): Server {
     try {
       const { message } = req.body;
       
-      // Fashion assistant logic
+      // Fashion assistant logic with product suggestions
       let response = "";
       const msg = message.toLowerCase();
       
       if (msg.includes("jacket") || msg.includes("coat")) {
-        response = "I can help you find a jacket! What style are you looking for? We have denim jackets, leather jackets, and bomber jackets in various sizes and colors.";
-      } else if (msg.includes("pants") || msg.includes("jeans")) {
-        response = "We have a great selection of pants! Are you looking for casual jeans, dress pants, or something specific?";
-      } else if (msg.includes("shoes")) {
-        response = "What type of shoes are you interested in? We have sneakers, dress shoes, boots and more!";
+        const products = await db.query.products.findMany({
+          where: (products, { like }) => like(products.category, '%jacket%')
+        });
+        const suggestion = products[0];
+        response = `I found a perfect ${suggestion?.name} for $${suggestion?.price}! It's a trendy choice this season. Would you like to see more details or explore other styles?`;
+      } else if (msg.includes("large") || msg.includes("size")) {
+        response = "What's your height and weight? I can help find the perfect size for you using our size calculator. We stock sizes XS to 3XL in most styles.";
+      } else if (msg.includes("style")) {
+        response = "I can analyze your style preferences! Do you prefer casual, formal, or streetwear looks? This will help me recommend pieces that match your taste.";
       } else {
-        response = "I'd be happy to help you find what you're looking for! Could you tell me more about the specific style or item you're interested in?";
+        response = "Let me help personalize your fashion experience! Are you looking for specific items, style advice, or would you like to see our trending pieces?";
       }
       
       res.json({ response });
