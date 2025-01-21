@@ -21,7 +21,7 @@ export default function ChatInterface({ messages, setMessages }: ChatInterfacePr
     setInput("");
 
     try {
-      const response = await fetch('http://0.0.0.0:5000/api/chat', {
+      const response = await fetch('/api/chat', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

@@ -43,8 +43,21 @@ export function registerRoutes(app: Express): Server {
   app.post("/api/chat", async (req, res) => {
     try {
       const { message } = req.body;
-      // For now, just echo back a simple response
-      const response = "I received your message: " + message;
+      
+      // Fashion assistant logic
+      let response = "";
+      const msg = message.toLowerCase();
+      
+      if (msg.includes("jacket") || msg.includes("coat")) {
+        response = "I can help you find a jacket! What style are you looking for? We have denim jackets, leather jackets, and bomber jackets in various sizes and colors.";
+      } else if (msg.includes("pants") || msg.includes("jeans")) {
+        response = "We have a great selection of pants! Are you looking for casual jeans, dress pants, or something specific?";
+      } else if (msg.includes("shoes")) {
+        response = "What type of shoes are you interested in? We have sneakers, dress shoes, boots and more!";
+      } else {
+        response = "I'd be happy to help you find what you're looking for! Could you tell me more about the specific style or item you're interested in?";
+      }
+      
       res.json({ response });
     } catch (error) {
       res.status(500).json({ error: "Failed to process chat message" });
