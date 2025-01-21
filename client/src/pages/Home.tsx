@@ -2,9 +2,15 @@ import { useQuery } from "@tanstack/react-query";
 import ProductCard from "@/components/ProductCard";
 import { Card, CardContent } from "@/components/ui/card";
 
+const getApiUrl = (path) => {
+  // Replace with your actual API base URL if needed.
+  return `http://localhost:5000${path}`;
+};
+
 export default function Home() {
   const { data: products } = useQuery({
-    queryKey: ["/api/products"],
+    queryKey: ["products"],
+    queryFn: () => fetch(getApiUrl('/api/products')).then(res => res.json()),
   });
 
   return (
