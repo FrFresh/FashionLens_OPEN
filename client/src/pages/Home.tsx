@@ -3,8 +3,7 @@ import ProductCard from "@/components/ProductCard";
 import { Card, CardContent } from "@/components/ui/card";
 
 const getApiUrl = (path) => {
-  // Replace with your actual API base URL if needed.
-  return `http://localhost:5000${path}`;
+  return `/api${path}`;
 };
 
 export default function Home() {
