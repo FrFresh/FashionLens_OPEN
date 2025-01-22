@@ -3,24 +3,35 @@ import useEmblaCarousel from 'embla-carousel-react';
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { fetchOutfitRecommendations } from '@/lib/services/fashion-api';
+import { useQuery } from '@tanstack/react-query';
 
 interface Outfit {
   id: string;
   name: string;
   description: string;
   imageUrl: string;
-  pieces: Array<{
+  style: string;
+  occasion: string;
+  season: string;
+  items: Array<{
     name: string;
     brand: string;
     price: number;
+    imageUrl: string;
   }>;
 }
 
 export default function OutfitRecommendations() {
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true });
-  const [outfits, setOutfits] = useState<Outfit[]>([]);
   const [canScrollPrev, setCanScrollPrev] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(false);
+
+  // Fetch outfit recommendations using React Query
+  const { data: outfits = [], isLoading, error } = useQuery({
+    queryKey: ['outfitRecommendations'],
+    queryFn: () => fetchOutfitRecommendations({}),
+  });
 
   useEffect(() => {
     if (!emblaApi) return;
@@ -38,33 +49,23 @@ export default function OutfitRecommendations() {
     };
   }, [emblaApi]);
 
-  // Temporary mock data - will be replaced with AI-generated recommendations
-  useEffect(() => {
-    setOutfits([
-      {
-        id: '1',
-        name: 'Casual Spring Look',
-        description: 'Perfect for a weekend brunch or casual meetup',
-        imageUrl: 'https://placehold.co/600x400/png',
-        pieces: [
-          { name: 'White Cotton T-Shirt', brand: 'Essentials', price: 29.99 },
-          { name: 'Light Wash Jeans', brand: 'Denim Co', price: 79.99 },
-          { name: 'Canvas Sneakers', brand: 'Urban Walk', price: 59.99 },
-        ],
-      },
-      {
-        id: '2',
-        name: 'Business Casual',
-        description: 'Sophisticated yet comfortable office attire',
-        imageUrl: 'https://placehold.co/600x400/png',
-        pieces: [
-          { name: 'Navy Blazer', brand: 'Professional Line', price: 129.99 },
-          { name: 'Slim Fit Chinos', brand: 'Modern Basics', price: 69.99 },
-          { name: 'Oxford Shirt', brand: 'Classic Wear', price: 49.99 },
-        ],
-      },
-    ]);
-  }, []);
+  if (isLoading) {
+    return (
+      <div className="space-y-4">
+        <div className="h-64 bg-muted animate-pulse rounded-lg" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card>
+        <CardContent className="p-6">
+          <p className="text-destructive">Error loading outfit recommendations</p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <div className="relative">
@@ -86,18 +87,18 @@ export default function OutfitRecommendations() {
                     {outfit.description}
                   </p>
                   <div className="space-y-2">
-                    {outfit.pieces.map((piece, index) => (
+                    {outfit.items.map((item, index) => (
                       <div
                         key={index}
                         className="flex justify-between items-center"
                       >
                         <div>
-                          <p className="font-medium">{piece.name}</p>
+                          <p className="font-medium">{item.name}</p>
                           <p className="text-sm text-muted-foreground">
-                            {piece.brand}
+                            {item.brand}
                           </p>
                         </div>
-                        <p className="font-medium">${piece.price}</p>
+                        <p className="font-medium">${item.price}</p>
                       </div>
                     ))}
                   </div>
@@ -107,7 +108,7 @@ export default function OutfitRecommendations() {
           ))}
         </div>
       </div>
-      
+
       <Button
         variant="outline"
         size="icon"
