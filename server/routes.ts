@@ -4,92 +4,121 @@ import { db } from "@db";
 import { products, users, priceHistory, outfits } from "@db/schema";
 import { eq, like, and, or } from "drizzle-orm";
 
-function getCurrentSeason(): string {
-  const month = new Date().getMonth() + 1; 
-  if (month >= 3 && month <= 5) return "spring";
-  if (month >= 6 && month <= 8) return "summer";
-  if (month >= 9 && month <= 11) return "autumn";
-  return "winter";
+// Helper function to format product suggestions
+function formatProductSuggestions(products: any[]) {
+  return products.map(product => ({
+    id: product.id,
+    name: product.name,
+    brand: product.brand,
+    price: product.price,
+    description: product.description,
+    imageUrl: product.imageUrl,
+    tags: JSON.parse(product.tags),
+    colors: JSON.parse(product.colors),
+    sizes: JSON.parse(product.sizes)
+  }));
 }
 
 // Helper function to handle fashion queries
 async function handleFashionQuery(query: string) {
   const msg = query.toLowerCase();
 
-  // Occasion-based recommendations
+  // Occasion-based recommendations with complete outfits
   if (msg.includes("dinner party") || msg.includes("formal event")) {
-    const formalProducts = await db.query.products.findMany({
-      where: (products, { or, like }) => or(
-        like(products.tags, '%formal%'),
-        like(products.tags, '%evening%')
+    const formalOutfit = await db.query.outfits.findFirst({
+      where: (outfits, { and, like }) => and(
+        like(outfits.occasion, '%dinner party%'),
+        eq(outfits.style, 'formal')
       )
     });
-    return {
-      type: "occasion",
-      message: "For a dinner party, I recommend elegant and sophisticated pieces that strike the perfect balance between formal and stylish.",
-      suggestions: formalProducts.slice(0, 3)
-    };
+
+    if (formalOutfit) {
+      const outfitProducts = await db.query.products.findMany({
+        where: (products, { inArray }) => inArray(products.id, JSON.parse(formalOutfit.items as string))
+      });
+
+      return {
+        type: "occasion",
+        message: `Perfect for a dinner party! I've put together a sophisticated ensemble that includes:\n\n${outfitProducts.map(p => `- ${p.name} by ${p.brand}`).join('\n')}`,
+        suggestions: formatProductSuggestions(outfitProducts)
+      };
+    }
   }
 
   if (msg.includes("vacation") || msg.includes("beach")) {
-    const vacationProducts = await db.query.products.findMany({
-      where: (products, { or, like }) => or(
-        like(products.tags, '%summer%'),
-        like(products.tags, '%vacation%'),
-        like(products.tags, '%beach%')
+    const vacationOutfit = await db.query.outfits.findFirst({
+      where: (outfits, { and, like }) => and(
+        like(outfits.occasion, '%vacation%'),
+        eq(outfits.season, 'summer')
       )
     });
-    return {
-      type: "occasion",
-      message: "For your vacation, I suggest versatile pieces that are both comfortable and stylish.",
-      suggestions: vacationProducts.slice(0, 3)
-    };
+
+    if (vacationOutfit) {
+      const outfitProducts = await db.query.products.findMany({
+        where: (products, { inArray }) => inArray(products.id, JSON.parse(vacationOutfit.items as string))
+      });
+
+      return {
+        type: "occasion",
+        message: `Here's a perfect vacation outfit that's both stylish and comfortable:\n\n${outfitProducts.map(p => `- ${p.name} by ${p.brand}`).join('\n')}`,
+        suggestions: formatProductSuggestions(outfitProducts)
+      };
+    }
   }
 
-  // Item-specific recommendations
+  // Item-specific recommendations with detailed information
   if (msg.includes("jacket") || msg.includes("coat")) {
-    const outerwear = await db.query.products.findMany({
+    const jackets = await db.query.products.findMany({
       where: (products, { or, like }) => or(
         like(products.category, '%jacket%'),
         like(products.category, '%coat%')
       )
     });
+
     return {
       type: "item",
-      message: "Here are some stylish jacket options that match your request:",
-      suggestions: outerwear.slice(0, 3)
+      message: "Here are some stylish jacket options that match your request. Each piece is carefully selected for quality and style:",
+      suggestions: formatProductSuggestions(jackets)
     };
   }
 
-  if (msg.includes("dress")) {
-    const dresses = await db.query.products.findMany({
-      where: (products, { like }) => like(products.category, '%dress%')
-    });
-    return {
-      type: "item",
-      message: "I've found some beautiful dresses that might interest you:",
-      suggestions: dresses.slice(0, 3)
-    };
-  }
-
-  // Style preferences
+  // Style preferences with complete outfit suggestions
   if (msg.includes("casual") || msg.includes("everyday")) {
-    const casualWear = await db.query.products.findMany({
-      where: (products, { like }) => like(products.style, '%casual%')
+    const casualOutfit = await db.query.outfits.findFirst({
+      where: eq(outfits.style, 'casual')
     });
-    return {
-      type: "style",
-      message: "For a casual, everyday look, consider these versatile pieces:",
-      suggestions: casualWear.slice(0, 3)
-    };
+
+    if (casualOutfit) {
+      const outfitProducts = await db.query.products.findMany({
+        where: (products, { inArray }) => inArray(products.id, JSON.parse(casualOutfit.items as string))
+      });
+
+      return {
+        type: "style",
+        message: "I've put together a casual outfit that's perfect for everyday wear:",
+        suggestions: formatProductSuggestions(outfitProducts)
+      };
+    }
   }
 
-  // Default response
+  // Default response with trending items
+  const trendingProducts = await db.query.products.findMany({
+    limit: 3
+  });
+
   return {
     type: "general",
-    message: "I'd love to help you find the perfect outfit! Are you looking for something specific or shopping for a particular occasion?",
-    suggestions: []
+    message: "I'd love to help you find the perfect outfit! Here are some trending pieces that might interest you. Would you like to explore specific styles or occasions?",
+    suggestions: formatProductSuggestions(trendingProducts)
   };
+}
+
+function getCurrentSeason(): string {
+  const month = new Date().getMonth() + 1; 
+  if (month >= 3 && month <= 5) return "spring";
+  if (month >= 6 && month <= 8) return "summer";
+  if (month >= 9 && month <= 11) return "autumn";
+  return "winter";
 }
 
 export function registerRoutes(app: Express): Server {
@@ -199,9 +228,15 @@ export function registerRoutes(app: Express): Server {
 
       let formattedResponse = response.message;
       if (response.suggestions.length > 0) {
-        formattedResponse += "\n\nHere are some recommendations:";
+        formattedResponse += "\n\nComplete outfit details:";
         response.suggestions.forEach(product => {
-          formattedResponse += `\n- ${product.name} by ${product.brand} ($${product.price}) - ${product.description}`;
+          formattedResponse += `\n- ${product.name} by ${product.brand} ($${product.price})`;
+          if (product.colors) {
+            formattedResponse += `\n  Available in: ${product.colors.join(', ')}`;
+          }
+          if (product.sizes) {
+            formattedResponse += `\n  Sizes: ${product.sizes.join(', ')}`;
+          }
         });
       }
 

@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Send } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 
 interface Product {
   id: number;
@@ -12,6 +13,9 @@ interface Product {
   price: string;
   description: string;
   imageUrl: string;
+  tags?: string[];
+  colors?: string[];
+  sizes?: string[];
 }
 
 interface ChatMessage {
@@ -33,7 +37,7 @@ export default function ChatInterface({ messages, setMessages }: ChatInterfacePr
     if (!input.trim()) return;
 
     const userMessage = { role: "user", content: input };
-    setMessages(prev => [...prev, userMessage]);
+    setMessages([...messages, userMessage]);
     setInput("");
 
     try {
@@ -48,14 +52,14 @@ export default function ChatInterface({ messages, setMessages }: ChatInterfacePr
       if (!response.ok) throw new Error('Failed to get response');
 
       const data = await response.json();
-      setMessages(prev => [...prev, { 
+      setMessages([...messages, userMessage, { 
         role: "assistant", 
         content: data.response,
         suggestions: data.suggestions 
       }]);
     } catch (error) {
       console.error('Chat error:', error);
-      setMessages(prev => [...prev, { 
+      setMessages([...messages, userMessage, { 
         role: "assistant", 
         content: "I apologize, but I'm having trouble responding right now. Please try again." 
       }]);
@@ -63,20 +67,44 @@ export default function ChatInterface({ messages, setMessages }: ChatInterfacePr
   };
 
   const renderProduct = (product: Product) => (
-    <Card key={product.id} className="mb-2 hover:shadow-md transition-shadow">
-      <CardContent className="p-4">
-        <div className="flex gap-4">
-          <div className="w-20 h-20 relative rounded-md overflow-hidden">
+    <Card key={product.id} className="mb-4 hover:shadow-lg transition-shadow duration-200">
+      <CardContent className="p-6">
+        <div className="flex gap-6">
+          <div className="w-32 h-32 relative rounded-lg overflow-hidden flex-shrink-0">
             <img
               src={product.imageUrl}
               alt={product.name}
-              className="object-cover w-full h-full"
+              className="absolute inset-0 w-full h-full object-cover transform hover:scale-105 transition-transform duration-200"
             />
           </div>
-          <div className="flex-1">
-            <h4 className="font-semibold">{product.name}</h4>
-            <p className="text-sm text-muted-foreground">{product.brand}</p>
-            <p className="text-sm font-medium">${product.price}</p>
+          <div className="flex-1 space-y-2">
+            <div>
+              <h4 className="text-lg font-semibold">{product.name}</h4>
+              <p className="text-sm text-muted-foreground">{product.brand}</p>
+            </div>
+            <p className="text-base">{product.description}</p>
+            <p className="text-lg font-semibold">${product.price}</p>
+            {product.tags && (
+              <div className="flex flex-wrap gap-2">
+                {product.tags.map((tag) => (
+                  <Badge key={tag} variant="secondary" className="text-xs">
+                    {tag}
+                  </Badge>
+                ))}
+              </div>
+            )}
+            {product.colors && (
+              <div className="flex items-center gap-2 text-sm">
+                <span className="text-muted-foreground">Available colors:</span>
+                {product.colors.join(", ")}
+              </div>
+            )}
+            {product.sizes && (
+              <div className="flex items-center gap-2 text-sm">
+                <span className="text-muted-foreground">Sizes:</span>
+                {product.sizes.join(", ")}
+              </div>
+            )}
           </div>
         </div>
       </CardContent>
@@ -85,25 +113,31 @@ export default function ChatInterface({ messages, setMessages }: ChatInterfacePr
 
   return (
     <div className="h-[600px] flex flex-col">
-      <ScrollArea className="flex-1 p-4">
-        {messages.map((message, i) => (
-          <div
-            key={i}
-            className={`mb-4 ${
-              message.role === "assistant" ? "text-primary" : "text-foreground"
-            }`}
-          >
-            <p className="text-sm font-medium mb-1">
-              {message.role === "assistant" ? "TrendLens" : "You"}
-            </p>
-            <p className="text-sm whitespace-pre-line">{message.content}</p>
-            {message.suggestions && message.suggestions.length > 0 && (
-              <div className="mt-4 space-y-2">
-                {message.suggestions.map(renderProduct)}
+      <ScrollArea className="flex-1 p-6">
+        <div className="space-y-6">
+          {messages.map((message, i) => (
+            <div
+              key={i}
+              className={`${
+                message.role === "assistant" ? "text-primary" : "text-foreground"
+              }`}
+            >
+              <div className="flex items-start gap-2 mb-2">
+                <span className="font-medium">
+                  {message.role === "assistant" ? "TrendLens" : "You"}
+                </span>
               </div>
-            )}
-          </div>
-        ))}
+              <div className="pl-6">
+                <p className="text-base whitespace-pre-line mb-4">{message.content}</p>
+                {message.suggestions && message.suggestions.length > 0 && (
+                  <div className="space-y-4 mt-4">
+                    {message.suggestions.map(renderProduct)}
+                  </div>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
       </ScrollArea>
 
       <form onSubmit={handleSubmit} className="p-4 border-t">
@@ -114,7 +148,7 @@ export default function ChatInterface({ messages, setMessages }: ChatInterfacePr
             placeholder="Ask about style recommendations..."
             className="flex-1"
           />
-          <Button type="submit">
+          <Button type="submit" size="icon">
             <Send className="h-4 w-4" />
           </Button>
         </div>

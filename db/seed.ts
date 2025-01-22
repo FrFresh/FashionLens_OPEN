@@ -6,79 +6,79 @@ async function seed() {
     // Insert fashion products
     const insertedProducts = await db.insert(products).values([
       {
-        name: "Classic Denim Jacket",
-        brand: "Levi's",
+        name: "Classic Leather Motorcycle Jacket",
+        brand: "Schott NYC",
         category: "outerwear",
-        description: "Timeless blue denim jacket with brass buttons and traditional styling",
-        price: "89.99",
-        imageUrl: "https://images.unsplash.com/photo-1544642899-f0d6e5f6ed6f?w=600&q=80",
-        sizes: JSON.stringify(["XS", "S", "M", "L", "XL"]),
-        colors: JSON.stringify(["indigo blue", "light wash"]),
-        gender: "unisex",
-        season: "spring",
-        tags: JSON.stringify(["casual", "everyday", "denim", "classic"]),
-      },
-      {
-        name: "Summer Floral Dress",
-        brand: "Zara",
-        category: "dresses",
-        description: "Light and airy floral print dress perfect for summer days",
-        price: "79.99",
-        imageUrl: "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=600&q=80",
-        sizes: JSON.stringify(["XS", "S", "M", "L"]),
-        colors: JSON.stringify(["floral print", "blue"]),
-        gender: "female",
-        season: "summer",
-        tags: JSON.stringify(["casual", "summer", "floral", "feminine"]),
-      },
-      {
-        name: "Wool Blend Peacoat",
-        brand: "Burberry",
-        category: "outerwear",
-        description: "Classic wool blend peacoat for sophisticated winter style",
-        price: "299.99",
-        imageUrl: "https://images.unsplash.com/photo-1551488831-00ddcb6c6bd3?w=600&q=80",
+        description: "Timeless black leather motorcycle jacket with asymmetrical zipper and quilted shoulders",
+        price: "899.99",
+        imageUrl: "https://images.unsplash.com/photo-1521223890158-f9f7c3d5d504?w=600&q=80",
         sizes: JSON.stringify(["S", "M", "L", "XL"]),
-        colors: JSON.stringify(["navy", "black", "camel"]),
+        colors: JSON.stringify(["black", "brown"]),
         gender: "male",
-        season: "winter",
-        tags: JSON.stringify(["formal", "winter", "classic", "luxury"]),
+        season: "all",
+        tags: JSON.stringify(["leather", "motorcycle", "jacket", "casual", "edgy"]),
+      },
+      {
+        name: "Slim Fit Evening Suit",
+        brand: "Hugo Boss",
+        category: "formal",
+        description: "Classic black wool blend suit perfect for formal occasions",
+        price: "799.99",
+        imageUrl: "https://images.unsplash.com/photo-1594938291221-94f18cbb5660?w=600&q=80",
+        sizes: JSON.stringify(["38R", "40R", "42R", "44R"]),
+        colors: JSON.stringify(["black", "navy"]),
+        gender: "male",
+        season: "all",
+        tags: JSON.stringify(["formal", "suit", "evening", "business", "wedding"]),
+      },
+      {
+        name: "Resort Linen Shirt",
+        brand: "Tommy Bahama",
+        category: "tops",
+        description: "Breathable linen shirt perfect for beach vacations",
+        price: "89.99",
+        imageUrl: "https://images.unsplash.com/photo-1517191297489-48c463380e8f?w=600&q=80",
+        sizes: JSON.stringify(["S", "M", "L", "XL"]),
+        colors: JSON.stringify(["white", "beige", "light blue"]),
+        gender: "male",
+        season: "summer",
+        tags: JSON.stringify(["casual", "vacation", "beach", "resort", "summer"]),
       }
     ]).returning();
 
     console.log('Products inserted:', insertedProducts);
 
-    // Insert outfit combinations using the actual product IDs
+    // Insert outfit combinations
     await db.insert(outfits).values([
       {
-        name: "Summer Casual Chic",
-        description: "Perfect for a sunny day out or casual weekend brunch",
-        style: "casual",
-        occasion: "weekend",
-        season: "summer",
-        gender: "female",
-        items: JSON.stringify([insertedProducts[1].id]), // Summer Floral Dress
-        imageUrl: "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=800&q=80",
-      },
-      {
-        name: "Winter Business Professional",
-        description: "Sophisticated winter outfit for the office",
-        style: "business",
-        occasion: "work",
-        season: "winter",
+        name: "Evening Formal Attire",
+        description: "Perfect ensemble for formal dinner parties and evening events",
+        style: "formal",
+        occasion: "dinner party",
+        season: "all",
         gender: "male",
-        items: JSON.stringify([insertedProducts[2].id]), // Peacoat
-        imageUrl: "https://images.unsplash.com/photo-1551488831-00ddcb6c6bd3?w=800&q=80",
+        items: JSON.stringify([insertedProducts[1].id]), // Suit
+        imageUrl: "https://images.unsplash.com/photo-1594938291221-94f18cbb5660?w=800&q=80",
       },
       {
-        name: "Spring Casual Cool",
-        description: "Perfect for a casual spring day",
+        name: "Vacation Ready Look",
+        description: "Casual and comfortable outfit for beach vacations",
         style: "casual",
-        occasion: "everyday",
-        season: "spring",
-        gender: "unisex",
-        items: JSON.stringify([insertedProducts[0].id]), // Denim Jacket
-        imageUrl: "https://images.unsplash.com/photo-1544642899-f0d6e5f6ed6f?w=800&q=80",
+        occasion: "vacation",
+        season: "summer",
+        gender: "male",
+        items: JSON.stringify([insertedProducts[2].id]), // Linen Shirt
+        imageUrl: "https://images.unsplash.com/photo-1517191297489-48c463380e8f?w=800&q=80",
+      },
+      {
+        name: "Urban Edge Style",
+        description: "Edgy urban look perfect for city nights",
+        style: "casual",
+        occasion: "evening",
+        season: "all",
+        gender: "male",
+        items: JSON.stringify([insertedProducts[0].id]), // Leather Jacket
+        imageUrl: "https://images.unsplash.com/photo-1521223890158-f9f7c3d5d504?w=800&q=80",
       }
     ]);
 
