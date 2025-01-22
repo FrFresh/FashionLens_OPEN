@@ -1,15 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
 import ProductCard from "@/components/ProductCard";
 import { Card, CardContent } from "@/components/ui/card";
+import { ResponsiveContainer, LineChart, Line, XAxis, YAxis } from "recharts";
 
-const getApiUrl = (path) => {
+const getApiUrl = (path: string) => {
   return `/api${path}`;
 };
 
 export default function Home() {
-  const { data: products } = useQuery({
-    queryKey: ["products"],
-    queryFn: () => fetch(getApiUrl('/api/products')).then(res => res.json()),
+  const { data: products = [] } = useQuery({
+    queryKey: ["/products"],
+    queryFn: () => fetch(getApiUrl('/products')).then(res => res.json()),
   });
 
   return (
@@ -54,7 +56,9 @@ export default function Home() {
                   <span>Style Profile</span>
                 </div>
               </div>
-              <Button variant="outline" className="w-full">Analyze My Style</Button>
+              <Button variant="outline" className="w-full">
+                Analyze My Style
+              </Button>
             </div>
           </CardContent>
         </Card>
