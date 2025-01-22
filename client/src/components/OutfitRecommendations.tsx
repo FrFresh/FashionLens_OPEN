@@ -31,7 +31,6 @@ export default function OutfitRecommendations() {
   const [canScrollNext, setCanScrollNext] = useState(false);
   const [selectedGender, setSelectedGender] = useState<string>("all");
 
-  // Fetch outfit recommendations using React Query
   const { data: outfits = [], isLoading, error } = useQuery({
     queryKey: ['outfitRecommendations', selectedGender],
     queryFn: () => fetchOutfitRecommendations({
@@ -75,8 +74,12 @@ export default function OutfitRecommendations() {
 
   return (
     <div className="space-y-4 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="flex flex-col mb-8">
+        <h2 className="text-4xl font-bold tracking-tight mb-2">AI Outfit Recommendations</h2>
+        <p className="text-xl text-muted-foreground">Your personal fashion assistant powered by AI</p>
+      </div>
+
       <div className="flex justify-between items-center mb-8">
-        <h2 className="text-3xl font-bold tracking-tight">Your personal fashion assistant powered by AI</h2>
         <Select value={selectedGender} onValueChange={setSelectedGender}>
           <SelectTrigger className="w-32">
             <SelectValue placeholder="Filter by gender" />

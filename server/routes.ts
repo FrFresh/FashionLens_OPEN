@@ -31,8 +31,27 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/products/:id/price-history", async (req, res) => {
     const history = await db.query.priceHistory.findMany({
       where: eq(priceHistory.productId, parseInt(req.params.id)),
+      orderBy: (priceHistory, { asc }) => [asc(priceHistory.timestamp)],
     });
     res.json(history);
+  });
+
+  // Price Alerts API
+  app.post("/api/price-alerts", async (req, res) => {
+    try {
+      const { productUrl, email, targetPrice } = req.body;
+
+      if (!productUrl || !email || !targetPrice) {
+        return res.status(400).json({ message: "Missing required fields" });
+      }
+
+      // TODO: Implement price alert creation in the database
+      // For now, we'll just return a success response
+      res.json({ message: "Price alert created successfully" });
+    } catch (error) {
+      console.error("Error creating price alert:", error);
+      res.status(500).json({ message: "Error creating price alert" });
+    }
   });
 
   // Enhanced Outfit Recommendations API
