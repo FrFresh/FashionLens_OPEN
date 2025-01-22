@@ -76,7 +76,7 @@ export default function OutfitRecommendations() {
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center mb-4">
-        <h2 className="text-2xl font-bold">AI Outfit Recommendations</h2>
+        <h2 className="text-2xl font-bold">Your personal fashion assistant powered by AI</h2>
         <Select value={selectedGender} onValueChange={setSelectedGender}>
           <SelectTrigger className="w-32">
             <SelectValue placeholder="Filter by gender" />
@@ -97,37 +97,52 @@ export default function OutfitRecommendations() {
               <div key={outfit.id} className="flex-[0_0_100%] min-w-0">
                 <Card className="m-4">
                   <CardContent className="p-6">
-                    <div className="aspect-video relative mb-4">
-                      <img
-                        src={outfit.imageUrl}
-                        alt={outfit.name}
-                        className="rounded-lg object-cover w-full h-full"
-                      />
-                    </div>
-                    <h3 className="text-xl font-semibold mb-2">{outfit.name}</h3>
-                    <p className="text-muted-foreground mb-4">
-                      {outfit.description}
-                    </p>
-                    <div className="space-y-2">
-                      {outfit.items?.map((item, index) => (
-                        <div
-                          key={index}
-                          className="flex justify-between items-center"
-                        >
-                          <div>
-                            <p className="font-medium">{item.name}</p>
-                            <p className="text-sm text-muted-foreground">
-                              {item.brand}
-                            </p>
-                          </div>
-                          <p className="font-medium">${item.price}</p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div>
+                        <div className="aspect-square relative mb-4">
+                          <img
+                            src={outfit.imageUrl}
+                            alt={outfit.name}
+                            className="rounded-lg object-cover w-full h-full"
+                          />
                         </div>
-                      ))}
-                    </div>
-                    <div className="mt-4 flex gap-2 text-sm text-muted-foreground">
-                      <span className="px-2 py-1 bg-secondary rounded-md">{outfit.style}</span>
-                      <span className="px-2 py-1 bg-secondary rounded-md">{outfit.occasion}</span>
-                      <span className="px-2 py-1 bg-secondary rounded-md">{outfit.season}</span>
+                        <h3 className="text-xl font-semibold mb-2">{outfit.name}</h3>
+                        <p className="text-muted-foreground mb-4">
+                          {outfit.description}
+                        </p>
+                        <div className="flex gap-2 text-sm text-muted-foreground">
+                          <span className="px-2 py-1 bg-secondary rounded-md">{outfit.style}</span>
+                          <span className="px-2 py-1 bg-secondary rounded-md">{outfit.occasion}</span>
+                          <span className="px-2 py-1 bg-secondary rounded-md">{outfit.season}</span>
+                        </div>
+                      </div>
+
+                      <div className="space-y-4">
+                        <h4 className="text-lg font-semibold">Included Items</h4>
+                        {outfit.items?.map((item, index) => (
+                          <div
+                            key={index}
+                            className="border rounded-lg p-4"
+                          >
+                            <div className="aspect-video relative mb-3">
+                              <img
+                                src={item.imageUrl}
+                                alt={item.name}
+                                className="rounded-lg object-cover w-full h-full"
+                              />
+                            </div>
+                            <div className="flex justify-between items-start">
+                              <div>
+                                <p className="font-medium">{item.name}</p>
+                                <p className="text-sm text-muted-foreground">
+                                  {item.brand}
+                                </p>
+                              </div>
+                              <p className="font-medium">${item.price}</p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
