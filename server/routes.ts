@@ -3,6 +3,8 @@ import { createServer, type Server } from "http";
 import { db } from "@db";
 import { products, users, priceHistory, outfits } from "@db/schema";
 import { eq, like, and, or } from "drizzle-orm";
+import multer from 'multer';
+import path from 'path';
 
 // Helper function to format product suggestions
 function formatProductSuggestions(products: any[]) {
@@ -114,12 +116,36 @@ async function handleFashionQuery(query: string) {
 }
 
 function getCurrentSeason(): string {
-  const month = new Date().getMonth() + 1; 
+  const month = new Date().getMonth() + 1;
   if (month >= 3 && month <= 5) return "spring";
   if (month >= 6 && month <= 8) return "summer";
   if (month >= 9 && month <= 11) return "autumn";
   return "winter";
 }
+
+// Configure multer for image uploads
+const storage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    cb(null, 'uploads/');
+  },
+  filename: function (req, file, cb) {
+    cb(null, Date.now() + path.extname(file.originalname));
+  }
+});
+
+const upload = multer({
+  storage: storage,
+  limits: {
+    fileSize: 5 * 1024 * 1024 // 5MB limit
+  },
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Not an image! Please upload an image.'));
+    }
+  }
+});
 
 export function registerRoutes(app: Express): Server {
   // Products API
@@ -240,13 +266,41 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      res.json({ 
+      res.json({
         response: formattedResponse,
-        suggestions: response.suggestions 
+        suggestions: response.suggestions
       });
     } catch (error) {
       console.error("Chat error:", error);
       res.status(500).json({ error: "Failed to process chat message" });
+    }
+  });
+
+  // Style Analysis API
+  app.post("/api/style-analysis", upload.single('image'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No image file uploaded" });
+      }
+
+      // TODO: Integrate with actual style analysis AI service
+      // For now, return mock analysis
+      const mockAnalysis = {
+        dominantColors: ["#000000", "#FFFFFF", "#FF0000"],
+        styleCategories: ["Casual", "Modern", "Urban"],
+        recommendations: await db.query.products.findMany({
+          where: (products, { like }) => like(products.tags, '%casual%'),
+          limit: 3
+        })
+      };
+
+      res.json({
+        message: "Style analysis completed successfully",
+        analysis: mockAnalysis
+      });
+    } catch (error) {
+      console.error("Error analyzing style:", error);
+      res.status(500).json({ message: "Error analyzing style" });
     }
   });
 
