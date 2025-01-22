@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import ProductCard from "@/components/ProductCard";
 import { Card, CardContent } from "@/components/ui/card";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis } from "recharts";
+import OutfitRecommendations from "@/components/OutfitRecommendations";
 
 const getApiUrl = (path: string) => {
   return `/api${path}`;
@@ -21,6 +22,11 @@ export default function Home() {
         <p className="text-lg text-muted-foreground">
           Your personal fashion assistant powered by AI
         </p>
+      </section>
+
+      <section className="mb-12">
+        <h2 className="text-2xl font-semibold mb-6">AI Outfit Recommendations</h2>
+        <OutfitRecommendations />
       </section>
 
       <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
