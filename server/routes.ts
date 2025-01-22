@@ -2,7 +2,15 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "@db";
 import { products, users, priceHistory, outfits } from "@db/schema";
-import { eq, like } from "drizzle-orm";
+import { eq, like, and } from "drizzle-orm";
+
+function getCurrentSeason(): string {
+  const month = new Date().getMonth() + 1; // getMonth() returns 0-11
+  if (month >= 3 && month <= 5) return "spring";
+  if (month >= 6 && month <= 8) return "summer";
+  if (month >= 9 && month <= 11) return "autumn";
+  return "winter";
+}
 
 export function registerRoutes(app: Express): Server {
   // Products API
@@ -27,31 +35,32 @@ export function registerRoutes(app: Express): Server {
     res.json(history);
   });
 
-  // Outfit Recommendations API
+  // Enhanced Outfit Recommendations API
   app.get("/api/outfits", async (req, res) => {
     try {
-      const { style, occasion, season } = req.query;
-      let query = db.query.outfits.findMany();
+      const { style, occasion, gender } = req.query;
+      const currentSeason = getCurrentSeason();
+
+      let whereConditions = [];
+
+      // Always include season matching
+      whereConditions.push(eq(outfits.season, currentSeason));
 
       if (style) {
-        query = db.query.outfits.findMany({
-          where: eq(outfits.style, style as string),
-        });
+        whereConditions.push(eq(outfits.style, style as string));
       }
 
       if (occasion) {
-        query = db.query.outfits.findMany({
-          where: eq(outfits.occasion, occasion as string),
-        });
+        whereConditions.push(eq(outfits.occasion, occasion as string));
       }
 
-      if (season) {
-        query = db.query.outfits.findMany({
-          where: eq(outfits.season, season as string),
-        });
+      if (gender) {
+        whereConditions.push(eq(outfits.gender, gender as string));
       }
 
-      const recommendations = await query;
+      const recommendations = await db.query.outfits.findMany({
+        where: and(...whereConditions),
+      });
 
       // Fetch associated products for each outfit
       const outfitsWithProducts = await Promise.all(

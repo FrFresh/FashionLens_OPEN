@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { fetchOutfitRecommendations } from '@/lib/services/fashion-api';
 import { useQuery } from '@tanstack/react-query';
@@ -14,10 +15,12 @@ interface Outfit {
   style: string;
   occasion: string;
   season: string;
+  gender: string;
   items: Array<{
+    id: number;
     name: string;
     brand: string;
-    price: number;
+    price: string;
     imageUrl: string;
   }>;
 }
@@ -26,11 +29,14 @@ export default function OutfitRecommendations() {
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true });
   const [canScrollPrev, setCanScrollPrev] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(false);
+  const [selectedGender, setSelectedGender] = useState<string>("all");
 
   // Fetch outfit recommendations using React Query
   const { data: outfits = [], isLoading, error } = useQuery({
-    queryKey: ['outfitRecommendations'],
-    queryFn: () => fetchOutfitRecommendations({}),
+    queryKey: ['outfitRecommendations', selectedGender],
+    queryFn: () => fetchOutfitRecommendations({
+      gender: selectedGender === "all" ? undefined : selectedGender,
+    }),
   });
 
   useEffect(() => {
@@ -68,70 +74,92 @@ export default function OutfitRecommendations() {
   }
 
   return (
-    <div className="relative">
-      <div className="overflow-hidden" ref={emblaRef}>
-        <div className="flex">
-          {outfits.map((outfit) => (
-            <div key={outfit.id} className="flex-[0_0_100%] min-w-0">
-              <Card className="m-4">
-                <CardContent className="p-6">
-                  <div className="aspect-video relative mb-4">
-                    <img
-                      src={outfit.imageUrl}
-                      alt={outfit.name}
-                      className="rounded-lg object-cover w-full h-full"
-                    />
-                  </div>
-                  <h3 className="text-xl font-semibold mb-2">{outfit.name}</h3>
-                  <p className="text-muted-foreground mb-4">
-                    {outfit.description}
-                  </p>
-                  <div className="space-y-2">
-                    {outfit.items.map((item, index) => (
-                      <div
-                        key={index}
-                        className="flex justify-between items-center"
-                      >
-                        <div>
-                          <p className="font-medium">{item.name}</p>
-                          <p className="text-sm text-muted-foreground">
-                            {item.brand}
-                          </p>
-                        </div>
-                        <p className="font-medium">${item.price}</p>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          ))}
-        </div>
+    <div className="space-y-4">
+      <div className="flex justify-between items-center mb-4">
+        <h2 className="text-2xl font-bold">AI Outfit Recommendations</h2>
+        <Select value={selectedGender} onValueChange={setSelectedGender}>
+          <SelectTrigger className="w-32">
+            <SelectValue placeholder="Filter by gender" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All</SelectItem>
+            <SelectItem value="male">Men</SelectItem>
+            <SelectItem value="female">Women</SelectItem>
+            <SelectItem value="unisex">Unisex</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
 
-      <Button
-        variant="outline"
-        size="icon"
-        className={`absolute left-2 top-1/2 -translate-y-1/2 z-10 ${
-          !canScrollPrev && 'opacity-50 cursor-not-allowed'
-        }`}
-        disabled={!canScrollPrev}
-        onClick={() => emblaApi?.scrollPrev()}
-      >
-        <ChevronLeft className="h-4 w-4" />
-      </Button>
+      <div className="relative">
+        <div className="overflow-hidden" ref={emblaRef}>
+          <div className="flex">
+            {outfits.map((outfit) => (
+              <div key={outfit.id} className="flex-[0_0_100%] min-w-0">
+                <Card className="m-4">
+                  <CardContent className="p-6">
+                    <div className="aspect-video relative mb-4">
+                      <img
+                        src={outfit.imageUrl}
+                        alt={outfit.name}
+                        className="rounded-lg object-cover w-full h-full"
+                      />
+                    </div>
+                    <h3 className="text-xl font-semibold mb-2">{outfit.name}</h3>
+                    <p className="text-muted-foreground mb-4">
+                      {outfit.description}
+                    </p>
+                    <div className="space-y-2">
+                      {outfit.items?.map((item, index) => (
+                        <div
+                          key={index}
+                          className="flex justify-between items-center"
+                        >
+                          <div>
+                            <p className="font-medium">{item.name}</p>
+                            <p className="text-sm text-muted-foreground">
+                              {item.brand}
+                            </p>
+                          </div>
+                          <p className="font-medium">${item.price}</p>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-4 flex gap-2 text-sm text-muted-foreground">
+                      <span className="px-2 py-1 bg-secondary rounded-md">{outfit.style}</span>
+                      <span className="px-2 py-1 bg-secondary rounded-md">{outfit.occasion}</span>
+                      <span className="px-2 py-1 bg-secondary rounded-md">{outfit.season}</span>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            ))}
+          </div>
+        </div>
 
-      <Button
-        variant="outline"
-        size="icon"
-        className={`absolute right-2 top-1/2 -translate-y-1/2 z-10 ${
-          !canScrollNext && 'opacity-50 cursor-not-allowed'
-        }`}
-        disabled={!canScrollNext}
-        onClick={() => emblaApi?.scrollNext()}
-      >
-        <ChevronRight className="h-4 w-4" />
-      </Button>
+        <Button
+          variant="outline"
+          size="icon"
+          className={`absolute left-2 top-1/2 -translate-y-1/2 z-10 ${
+            !canScrollPrev && 'opacity-50 cursor-not-allowed'
+          }`}
+          disabled={!canScrollPrev}
+          onClick={() => emblaApi?.scrollPrev()}
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </Button>
+
+        <Button
+          variant="outline"
+          size="icon"
+          className={`absolute right-2 top-1/2 -translate-y-1/2 z-10 ${
+            !canScrollNext && 'opacity-50 cursor-not-allowed'
+          }`}
+          disabled={!canScrollNext}
+          onClick={() => emblaApi?.scrollNext()}
+        >
+          <ChevronRight className="h-4 w-4" />
+        </Button>
+      </div>
     </div>
   );
 }

@@ -7,6 +7,7 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
   preferences: jsonb("preferences"),
   measurements: jsonb("measurements"),
+  gender: text("gender"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -20,6 +21,8 @@ export const products = pgTable("products", {
   imageUrl: text("image_url").notNull(),
   sizes: jsonb("sizes").notNull(),
   colors: jsonb("colors").notNull(),
+  gender: text("gender").notNull(),
+  season: text("season").notNull(),
   tags: jsonb("tags"),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -37,9 +40,10 @@ export const outfits = pgTable("outfits", {
   description: text("description"),
   style: text("style").notNull(),
   occasion: text("occasion"),
-  season: text("season"),
+  season: text("season").notNull(),
+  gender: text("gender").notNull(),
   items: jsonb("items").notNull(), // Array of product IDs
-  imageUrl: text("image_url"),
+  imageUrl: text("image_url").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
