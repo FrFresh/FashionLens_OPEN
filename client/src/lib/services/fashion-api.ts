@@ -1,4 +1,4 @@
-import { env } from "@/lib/env";
+import { env } from "../env";
 
 interface FashionItem {
   id: string;
@@ -40,7 +40,10 @@ export async function fetchOutfitRecommendations(params: {
     if (params.occasion) queryParams.append('occasion', params.occasion);
     if (params.season) queryParams.append('season', params.season);
 
-    const response = await fetch(`${env.API_BASE_URL}/api/outfits?${queryParams}`, {
+    const url = `/api/outfits${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
+    console.log('Fetching outfits from:', url);
+
+    const response = await fetch(url, {
       headers: {
         'Content-Type': 'application/json',
       },
@@ -50,7 +53,9 @@ export async function fetchOutfitRecommendations(params: {
       throw new FashionAPIError('Failed to fetch outfit recommendations', response.status);
     }
 
-    return response.json();
+    const data = await response.json();
+    console.log('Received outfit data:', data);
+    return data;
   } catch (error) {
     console.error('Error fetching outfit recommendations:', error);
     throw error instanceof FashionAPIError ? error : new FashionAPIError('Failed to fetch outfit recommendations');
@@ -59,7 +64,7 @@ export async function fetchOutfitRecommendations(params: {
 
 export async function searchFashionItems(query: string): Promise<FashionItem[]> {
   try {
-    const response = await fetch(`${env.API_BASE_URL}/api/products/search?q=${encodeURIComponent(query)}`, {
+    const response = await fetch(`/api/products/search?q=${encodeURIComponent(query)}`, {
       headers: {
         'Content-Type': 'application/json',
       },
