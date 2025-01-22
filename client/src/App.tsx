@@ -6,6 +6,7 @@ import Navigation from "@/components/Navigation";
 import Home from "@/pages/Home";
 import Chat from "@/pages/Chat";
 import SizeGuide from "@/pages/SizeGuide";
+import StyleAnalysis from "@/pages/StyleAnalysis";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -14,6 +15,7 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/chat" component={Chat} />
       <Route path="/size-guide" component={SizeGuide} />
+      <Route path="/style-analysis" component={StyleAnalysis} />
       <Route component={NotFound} />
     </Switch>
   );

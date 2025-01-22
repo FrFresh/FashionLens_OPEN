@@ -4,6 +4,7 @@ import ProductCard from "@/components/ProductCard";
 import { Card, CardContent } from "@/components/ui/card";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis } from "recharts";
 import OutfitRecommendations from "@/components/OutfitRecommendations";
+import { Link } from "wouter";
 
 const getApiUrl = (path: string) => {
   return `/api${path}`;
@@ -62,9 +63,11 @@ export default function Home() {
                   <span>Style Profile</span>
                 </div>
               </div>
-              <Button variant="outline" className="w-full">
-                Analyze My Style
-              </Button>
+              <Link href="/style-analysis">
+                <Button variant="outline" className="w-full">
+                  Analyze My Style
+                </Button>
+              </Link>
             </div>
           </CardContent>
         </Card>
