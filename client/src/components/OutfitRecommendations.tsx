@@ -74,9 +74,9 @@ export default function OutfitRecommendations() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center mb-4">
-        <h2 className="text-2xl font-bold">Your personal fashion assistant powered by AI</h2>
+    <div className="space-y-4 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="flex justify-between items-center mb-8">
+        <h2 className="text-3xl font-bold tracking-tight">Your personal fashion assistant powered by AI</h2>
         <Select value={selectedGender} onValueChange={setSelectedGender}>
           <SelectTrigger className="w-32">
             <SelectValue placeholder="Filter by gender" />
@@ -91,57 +91,61 @@ export default function OutfitRecommendations() {
       </div>
 
       <div className="relative">
-        <div className="overflow-hidden" ref={emblaRef}>
+        <div className="overflow-hidden rounded-xl" ref={emblaRef}>
           <div className="flex">
             {outfits.map((outfit) => (
               <div key={outfit.id} className="flex-[0_0_100%] min-w-0">
-                <Card className="m-4">
-                  <CardContent className="p-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <Card className="m-4 overflow-hidden hover:shadow-lg transition-shadow duration-200">
+                  <CardContent className="p-8">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                       <div>
-                        <div className="aspect-square relative mb-4">
+                        <div className="relative rounded-lg overflow-hidden mb-6" style={{ paddingBottom: '100%' }}>
                           <img
                             src={outfit.imageUrl}
                             alt={outfit.name}
-                            className="rounded-lg object-cover w-full h-full"
+                            className="absolute inset-0 w-full h-full object-cover transform hover:scale-105 transition-transform duration-200"
                           />
                         </div>
-                        <h3 className="text-xl font-semibold mb-2">{outfit.name}</h3>
-                        <p className="text-muted-foreground mb-4">
+                        <h3 className="text-2xl font-semibold mb-3">{outfit.name}</h3>
+                        <p className="text-muted-foreground mb-6 text-lg">
                           {outfit.description}
                         </p>
-                        <div className="flex gap-2 text-sm text-muted-foreground">
-                          <span className="px-2 py-1 bg-secondary rounded-md">{outfit.style}</span>
-                          <span className="px-2 py-1 bg-secondary rounded-md">{outfit.occasion}</span>
-                          <span className="px-2 py-1 bg-secondary rounded-md">{outfit.season}</span>
+                        <div className="flex flex-wrap gap-2 text-sm">
+                          <span className="px-3 py-1.5 bg-secondary rounded-full font-medium">{outfit.style}</span>
+                          <span className="px-3 py-1.5 bg-secondary rounded-full font-medium">{outfit.occasion}</span>
+                          <span className="px-3 py-1.5 bg-secondary rounded-full font-medium">{outfit.season}</span>
                         </div>
                       </div>
 
-                      <div className="space-y-4">
-                        <h4 className="text-lg font-semibold">Included Items</h4>
-                        {outfit.items?.map((item, index) => (
-                          <div
-                            key={index}
-                            className="border rounded-lg p-4"
-                          >
-                            <div className="aspect-video relative mb-3">
-                              <img
-                                src={item.imageUrl}
-                                alt={item.name}
-                                className="rounded-lg object-cover w-full h-full"
-                              />
-                            </div>
-                            <div className="flex justify-between items-start">
-                              <div>
-                                <p className="font-medium">{item.name}</p>
-                                <p className="text-sm text-muted-foreground">
-                                  {item.brand}
-                                </p>
+                      <div className="space-y-6">
+                        <h4 className="text-xl font-semibold">Included Items</h4>
+                        <div className="grid gap-6">
+                          {outfit.items?.map((item, index) => (
+                            <div
+                              key={index}
+                              className="border rounded-lg overflow-hidden hover:border-primary transition-colors duration-200"
+                            >
+                              <div className="relative" style={{ paddingBottom: '75%' }}>
+                                <img
+                                  src={item.imageUrl}
+                                  alt={item.name}
+                                  className="absolute inset-0 w-full h-full object-cover transform hover:scale-105 transition-transform duration-200"
+                                />
                               </div>
-                              <p className="font-medium">${item.price}</p>
+                              <div className="p-4">
+                                <div className="flex justify-between items-start">
+                                  <div>
+                                    <p className="font-semibold text-lg">{item.name}</p>
+                                    <p className="text-sm text-muted-foreground">
+                                      {item.brand}
+                                    </p>
+                                  </div>
+                                  <p className="font-semibold text-lg">${item.price}</p>
+                                </div>
+                              </div>
                             </div>
-                          </div>
-                        ))}
+                          ))}
+                        </div>
                       </div>
                     </div>
                   </CardContent>
@@ -154,7 +158,7 @@ export default function OutfitRecommendations() {
         <Button
           variant="outline"
           size="icon"
-          className={`absolute left-2 top-1/2 -translate-y-1/2 z-10 ${
+          className={`absolute left-6 top-1/2 -translate-y-1/2 z-10 bg-background/80 backdrop-blur-sm hover:bg-background ${
             !canScrollPrev && 'opacity-50 cursor-not-allowed'
           }`}
           disabled={!canScrollPrev}
@@ -166,7 +170,7 @@ export default function OutfitRecommendations() {
         <Button
           variant="outline"
           size="icon"
-          className={`absolute right-2 top-1/2 -translate-y-1/2 z-10 ${
+          className={`absolute right-6 top-1/2 -translate-y-1/2 z-10 bg-background/80 backdrop-blur-sm hover:bg-background ${
             !canScrollNext && 'opacity-50 cursor-not-allowed'
           }`}
           disabled={!canScrollNext}
