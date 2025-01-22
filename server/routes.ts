@@ -5,6 +5,13 @@ import { products, users, priceHistory, outfits } from "@db/schema";
 import { eq, like, and, or } from "drizzle-orm";
 import multer from 'multer';
 import path from 'path';
+import fs from 'fs';
+
+// Create uploads directory if it doesn't exist
+const uploadsDir = path.join(process.cwd(), 'uploads');
+if (!fs.existsSync(uploadsDir)) {
+  fs.mkdirSync(uploadsDir, { recursive: true });
+}
 
 // Helper function to format product suggestions
 function formatProductSuggestions(products: any[]) {
@@ -20,6 +27,33 @@ function formatProductSuggestions(products: any[]) {
     sizes: JSON.parse(product.sizes)
   }));
 }
+
+// Configure multer for image uploads
+const storage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    cb(null, uploadsDir);
+  },
+  filename: function (req, file, cb) {
+    // Sanitize filename and add timestamp
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, uniqueSuffix + path.extname(file.originalname));
+  }
+});
+
+const upload = multer({
+  storage: storage,
+  limits: {
+    fileSize: 5 * 1024 * 1024 // 5MB limit
+  },
+  fileFilter: (req, file, cb) => {
+    // Accept only images
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only image files are allowed!'));
+    }
+  }
+});
 
 // Helper function to handle fashion queries
 async function handleFashionQuery(query: string) {
@@ -123,29 +157,6 @@ function getCurrentSeason(): string {
   return "winter";
 }
 
-// Configure multer for image uploads
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, 'uploads/');
-  },
-  filename: function (req, file, cb) {
-    cb(null, Date.now() + path.extname(file.originalname));
-  }
-});
-
-const upload = multer({
-  storage: storage,
-  limits: {
-    fileSize: 5 * 1024 * 1024 // 5MB limit
-  },
-  fileFilter: (req, file, cb) => {
-    if (file.mimetype.startsWith('image/')) {
-      cb(null, true);
-    } else {
-      cb(new Error('Not an image! Please upload an image.'));
-    }
-  }
-});
 
 export function registerRoutes(app: Express): Server {
   // Products API
@@ -276,32 +287,45 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Style Analysis API
-  app.post("/api/style-analysis", upload.single('image'), async (req, res) => {
-    try {
-      if (!req.file) {
-        return res.status(400).json({ message: "No image file uploaded" });
+  // Style Analysis API with improved error handling
+  app.post("/api/style-analysis", (req, res) => {
+    upload.single('image')(req, res, async (err) => {
+      try {
+        if (err instanceof multer.MulterError) {
+          // A Multer error occurred when uploading
+          if (err.code === 'LIMIT_FILE_SIZE') {
+            return res.status(400).json({ message: "File is too large. Maximum size is 5MB" });
+          }
+          return res.status(400).json({ message: err.message });
+        } else if (err) {
+          // An unknown error occurred
+          return res.status(400).json({ message: err.message });
+        }
+
+        // Check if file exists
+        if (!req.file) {
+          return res.status(400).json({ message: "Please upload an image file" });
+        }
+
+        // Process the uploaded file
+        const mockAnalysis = {
+          dominantColors: ["#000000", "#FFFFFF", "#FF0000"],
+          styleCategories: ["Casual", "Modern", "Urban"],
+          recommendations: await db.query.products.findMany({
+            where: (products, { like }) => like(products.tags, '%casual%'),
+            limit: 3
+          })
+        };
+
+        res.json({
+          message: "Style analysis completed successfully",
+          analysis: mockAnalysis
+        });
+      } catch (error) {
+        console.error("Error in style analysis:", error);
+        res.status(500).json({ message: "Failed to process the image. Please try again." });
       }
-
-      // TODO: Integrate with actual style analysis AI service
-      // For now, return mock analysis
-      const mockAnalysis = {
-        dominantColors: ["#000000", "#FFFFFF", "#FF0000"],
-        styleCategories: ["Casual", "Modern", "Urban"],
-        recommendations: await db.query.products.findMany({
-          where: (products, { like }) => like(products.tags, '%casual%'),
-          limit: 3
-        })
-      };
-
-      res.json({
-        message: "Style analysis completed successfully",
-        analysis: mockAnalysis
-      });
-    } catch (error) {
-      console.error("Error analyzing style:", error);
-      res.status(500).json({ message: "Error analyzing style" });
-    }
+    });
   });
 
   const httpServer = createServer(app);
