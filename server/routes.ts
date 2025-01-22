@@ -1,8 +1,8 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "@db";
-import { products, users, priceHistory } from "@db/schema";
-import { eq } from "drizzle-orm";
+import { products, users, priceHistory, outfits } from "@db/schema";
+import { eq, like } from "drizzle-orm";
 
 export function registerRoutes(app: Express): Server {
   // Products API
@@ -27,6 +27,50 @@ export function registerRoutes(app: Express): Server {
     res.json(history);
   });
 
+  // Outfit Recommendations API
+  app.get("/api/outfits", async (req, res) => {
+    try {
+      const { style, occasion, season } = req.query;
+      let query = db.query.outfits.findMany();
+
+      if (style) {
+        query = db.query.outfits.findMany({
+          where: eq(outfits.style, style as string),
+        });
+      }
+
+      if (occasion) {
+        query = db.query.outfits.findMany({
+          where: eq(outfits.occasion, occasion as string),
+        });
+      }
+
+      if (season) {
+        query = db.query.outfits.findMany({
+          where: eq(outfits.season, season as string),
+        });
+      }
+
+      const recommendations = await query;
+
+      // Fetch associated products for each outfit
+      const outfitsWithProducts = await Promise.all(
+        recommendations.map(async (outfit) => {
+          const productIds = outfit.items as number[];
+          const outfitProducts = await db.query.products.findMany({
+            where: (products, { inArray }) => inArray(products.id, productIds),
+          });
+          return { ...outfit, products: outfitProducts };
+        })
+      );
+
+      res.json(outfitsWithProducts);
+    } catch (error) {
+      console.error("Error fetching outfit recommendations:", error);
+      res.status(500).json({ message: "Error fetching outfit recommendations" });
+    }
+  });
+
   // User Style Preferences API
   app.post("/api/users/:id/style", async (req, res) => {
     const { preferences } = req.body;
@@ -34,7 +78,7 @@ export function registerRoutes(app: Express): Server {
       where: eq(users.id, parseInt(req.params.id)),
     });
     if (!user) return res.status(404).json({ message: "User not found" });
-    
+
     await db.update(users).set({ preferences }).where(eq(users.id, user.id));
     res.json({ message: "Style preferences updated" });
   });
@@ -43,11 +87,11 @@ export function registerRoutes(app: Express): Server {
   app.post("/api/chat", async (req, res) => {
     try {
       const { message } = req.body;
-      
+
       // Fashion assistant logic with product suggestions
       let response = "";
       const msg = message.toLowerCase();
-      
+
       if (msg.includes("jacket") || msg.includes("coat")) {
         const products = await db.query.products.findMany({
           where: (products, { like }) => like(products.category, '%jacket%')
@@ -61,7 +105,7 @@ export function registerRoutes(app: Express): Server {
       } else {
         response = "Let me help personalize your fashion experience! Are you looking for specific items, style advice, or would you like to see our trending pieces?";
       }
-      
+
       res.json({ response });
     } catch (error) {
       res.status(500).json({ error: "Failed to process chat message" });

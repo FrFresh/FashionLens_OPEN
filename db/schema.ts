@@ -31,6 +31,18 @@ export const priceHistory = pgTable("price_history", {
   timestamp: timestamp("timestamp").defaultNow(),
 });
 
+export const outfits = pgTable("outfits", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  style: text("style").notNull(),
+  occasion: text("occasion"),
+  season: text("season"),
+  items: jsonb("items").notNull(), // Array of product IDs
+  imageUrl: text("image_url"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const userStyles = pgTable("user_styles", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").references(() => users.id),
@@ -40,7 +52,10 @@ export const userStyles = pgTable("user_styles", {
   occasions: jsonb("occasions"),
 });
 
+// Schema types for TypeScript
 export type InsertUser = typeof users.$inferInsert;
 export type SelectUser = typeof users.$inferSelect;
 export type InsertProduct = typeof products.$inferInsert;
 export type SelectProduct = typeof products.$inferSelect;
+export type InsertOutfit = typeof outfits.$inferInsert;
+export type SelectOutfit = typeof outfits.$inferSelect;
