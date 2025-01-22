@@ -2,14 +2,94 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "@db";
 import { products, users, priceHistory, outfits } from "@db/schema";
-import { eq, like, and } from "drizzle-orm";
+import { eq, like, and, or } from "drizzle-orm";
 
 function getCurrentSeason(): string {
-  const month = new Date().getMonth() + 1; // getMonth() returns 0-11
+  const month = new Date().getMonth() + 1; 
   if (month >= 3 && month <= 5) return "spring";
   if (month >= 6 && month <= 8) return "summer";
   if (month >= 9 && month <= 11) return "autumn";
   return "winter";
+}
+
+// Helper function to handle fashion queries
+async function handleFashionQuery(query: string) {
+  const msg = query.toLowerCase();
+
+  // Occasion-based recommendations
+  if (msg.includes("dinner party") || msg.includes("formal event")) {
+    const formalProducts = await db.query.products.findMany({
+      where: (products, { or, like }) => or(
+        like(products.tags, '%formal%'),
+        like(products.tags, '%evening%')
+      )
+    });
+    return {
+      type: "occasion",
+      message: "For a dinner party, I recommend elegant and sophisticated pieces that strike the perfect balance between formal and stylish.",
+      suggestions: formalProducts.slice(0, 3)
+    };
+  }
+
+  if (msg.includes("vacation") || msg.includes("beach")) {
+    const vacationProducts = await db.query.products.findMany({
+      where: (products, { or, like }) => or(
+        like(products.tags, '%summer%'),
+        like(products.tags, '%vacation%'),
+        like(products.tags, '%beach%')
+      )
+    });
+    return {
+      type: "occasion",
+      message: "For your vacation, I suggest versatile pieces that are both comfortable and stylish.",
+      suggestions: vacationProducts.slice(0, 3)
+    };
+  }
+
+  // Item-specific recommendations
+  if (msg.includes("jacket") || msg.includes("coat")) {
+    const outerwear = await db.query.products.findMany({
+      where: (products, { or, like }) => or(
+        like(products.category, '%jacket%'),
+        like(products.category, '%coat%')
+      )
+    });
+    return {
+      type: "item",
+      message: "Here are some stylish jacket options that match your request:",
+      suggestions: outerwear.slice(0, 3)
+    };
+  }
+
+  if (msg.includes("dress")) {
+    const dresses = await db.query.products.findMany({
+      where: (products, { like }) => like(products.category, '%dress%')
+    });
+    return {
+      type: "item",
+      message: "I've found some beautiful dresses that might interest you:",
+      suggestions: dresses.slice(0, 3)
+    };
+  }
+
+  // Style preferences
+  if (msg.includes("casual") || msg.includes("everyday")) {
+    const casualWear = await db.query.products.findMany({
+      where: (products, { like }) => like(products.style, '%casual%')
+    });
+    return {
+      type: "style",
+      message: "For a casual, everyday look, consider these versatile pieces:",
+      suggestions: casualWear.slice(0, 3)
+    };
+  }
+
+  // Default response
+  return {
+    type: "general",
+    message: "I'd love to help you find the perfect outfit! Are you looking for something specific or shopping for a particular occasion?",
+    suggestions: []
+  };
 }
 
 export function registerRoutes(app: Express): Server {
@@ -111,31 +191,26 @@ export function registerRoutes(app: Express): Server {
     res.json({ message: "Style preferences updated" });
   });
 
-  // Chat API
+  // Enhanced Chat API
   app.post("/api/chat", async (req, res) => {
     try {
       const { message } = req.body;
+      const response = await handleFashionQuery(message);
 
-      // Fashion assistant logic with product suggestions
-      let response = "";
-      const msg = message.toLowerCase();
-
-      if (msg.includes("jacket") || msg.includes("coat")) {
-        const products = await db.query.products.findMany({
-          where: (products, { like }) => like(products.category, '%jacket%')
+      let formattedResponse = response.message;
+      if (response.suggestions.length > 0) {
+        formattedResponse += "\n\nHere are some recommendations:";
+        response.suggestions.forEach(product => {
+          formattedResponse += `\n- ${product.name} by ${product.brand} ($${product.price}) - ${product.description}`;
         });
-        const suggestion = products[0];
-        response = `I found a perfect ${suggestion?.name} for $${suggestion?.price}! It's a trendy choice this season. Would you like to see more details or explore other styles?`;
-      } else if (msg.includes("large") || msg.includes("size")) {
-        response = "What's your height and weight? I can help find the perfect size for you using our size calculator. We stock sizes XS to 3XL in most styles.";
-      } else if (msg.includes("style")) {
-        response = "I can analyze your style preferences! Do you prefer casual, formal, or streetwear looks? This will help me recommend pieces that match your taste.";
-      } else {
-        response = "Let me help personalize your fashion experience! Are you looking for specific items, style advice, or would you like to see our trending pieces?";
       }
 
-      res.json({ response });
+      res.json({ 
+        response: formattedResponse,
+        suggestions: response.suggestions 
+      });
     } catch (error) {
+      console.error("Chat error:", error);
       res.status(500).json({ error: "Failed to process chat message" });
     }
   });

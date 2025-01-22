@@ -3,10 +3,26 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Send } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+
+interface Product {
+  id: number;
+  name: string;
+  brand: string;
+  price: string;
+  description: string;
+  imageUrl: string;
+}
+
+interface ChatMessage {
+  role: string;
+  content: string;
+  suggestions?: Product[];
+}
 
 interface ChatInterfaceProps {
-  messages: Array<{role: string, content: string}>;
-  setMessages: (messages: Array<{role: string, content: string}>) => void;
+  messages: ChatMessage[];
+  setMessages: (messages: ChatMessage[]) => void;
 }
 
 export default function ChatInterface({ messages, setMessages }: ChatInterfaceProps) {
@@ -32,7 +48,11 @@ export default function ChatInterface({ messages, setMessages }: ChatInterfacePr
       if (!response.ok) throw new Error('Failed to get response');
 
       const data = await response.json();
-      setMessages(prev => [...prev, { role: "assistant", content: data.response }]);
+      setMessages(prev => [...prev, { 
+        role: "assistant", 
+        content: data.response,
+        suggestions: data.suggestions 
+      }]);
     } catch (error) {
       console.error('Chat error:', error);
       setMessages(prev => [...prev, { 
@@ -41,6 +61,27 @@ export default function ChatInterface({ messages, setMessages }: ChatInterfacePr
       }]);
     }
   };
+
+  const renderProduct = (product: Product) => (
+    <Card key={product.id} className="mb-2 hover:shadow-md transition-shadow">
+      <CardContent className="p-4">
+        <div className="flex gap-4">
+          <div className="w-20 h-20 relative rounded-md overflow-hidden">
+            <img
+              src={product.imageUrl}
+              alt={product.name}
+              className="object-cover w-full h-full"
+            />
+          </div>
+          <div className="flex-1">
+            <h4 className="font-semibold">{product.name}</h4>
+            <p className="text-sm text-muted-foreground">{product.brand}</p>
+            <p className="text-sm font-medium">${product.price}</p>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
 
   return (
     <div className="h-[600px] flex flex-col">
@@ -55,11 +96,16 @@ export default function ChatInterface({ messages, setMessages }: ChatInterfacePr
             <p className="text-sm font-medium mb-1">
               {message.role === "assistant" ? "TrendLens" : "You"}
             </p>
-            <p className="text-sm">{message.content}</p>
+            <p className="text-sm whitespace-pre-line">{message.content}</p>
+            {message.suggestions && message.suggestions.length > 0 && (
+              <div className="mt-4 space-y-2">
+                {message.suggestions.map(renderProduct)}
+              </div>
+            )}
           </div>
         ))}
       </ScrollArea>
-      
+
       <form onSubmit={handleSubmit} className="p-4 border-t">
         <div className="flex gap-2">
           <Input
