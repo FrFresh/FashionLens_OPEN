@@ -288,7 +288,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Enhanced Style Analysis API with AI integration
+  // Enhanced Style Analysis API with fallback mechanism
   app.post("/api/style-analysis", (req, res) => {
     upload.single('image')(req, res, async (err) => {
       try {
@@ -305,27 +305,37 @@ export function registerRoutes(app: Express): Server {
           return res.status(400).json({ message: "Please upload an image file" });
         }
 
-        // Process the uploaded file using the AI style analysis service
+        // Process the uploaded file using the style analysis service
         const analysis = await analyzeStyle(req.file.path);
 
-        // Format product recommendations with complete details
-        const recommendations = analysis.recommendations.map(product => ({
+        // Ensure we have recommendations, even in fallback mode
+        let recommendations = analysis.recommendations;
+        if (!recommendations || recommendations.length === 0) {
+          // Fetch some default recommendations
+          recommendations = await db.query.products.findMany({
+            where: (products, { like }) => like(products.tags, '%versatile%'),
+            limit: 3
+          });
+        }
+
+        // Format all recommendations consistently
+        const formattedRecommendations = recommendations.map(product => ({
           id: product.id,
           name: product.name,
           brand: product.brand,
           price: product.price,
           description: product.description,
           imageUrl: product.imageUrl,
-          tags: JSON.parse(product.tags || '[]'),
-          colors: JSON.parse(product.colors || '[]'),
-          sizes: JSON.parse(product.sizes || '[]')
+          tags: typeof product.tags === 'string' ? JSON.parse(product.tags) : product.tags,
+          colors: typeof product.colors === 'string' ? JSON.parse(product.colors) : product.colors,
+          sizes: typeof product.sizes === 'string' ? JSON.parse(product.sizes) : product.sizes
         }));
 
         res.json({
           message: "Style analysis completed successfully",
           analysis: {
             ...analysis,
-            recommendations
+            recommendations: formattedRecommendations
           }
         });
 
@@ -333,7 +343,7 @@ export function registerRoutes(app: Express): Server {
         fs.unlink(req.file.path, (err) => {
           if (err) console.error("Error removing uploaded file:", err);
         });
-      } catch (error) {
+      } catch (error: any) {
         console.error("Error in style analysis:", error);
         res.status(500).json({
           message: "Failed to process the image. Please try again.",
