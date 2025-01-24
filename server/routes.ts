@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "@db";
 import { products } from "@db/schema";
-import { like, or, and } from "drizzle-orm";
+import { like, or } from "drizzle-orm";
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
@@ -31,50 +31,67 @@ const upload = multer({
     fileSize: 5 * 1024 * 1024 // 5MB limit
   },
   fileFilter: (req, file, cb) => {
-    if (file.mimetype.startsWith('image/')) {
-      cb(null, true);
-    } else {
-      cb(new Error('Only image files are allowed!'));
+    if (!file.mimetype.startsWith('image/')) {
+      cb(new Error('Only image files are allowed'));
+      return;
     }
+    cb(null, true);
   }
 });
 
 export function registerRoutes(app: Express): Server {
-  // Style Analysis API with enhanced product matching
+  // Style Analysis endpoint
   app.post("/api/style-analysis", upload.single('image'), async (req, res) => {
+    let uploadedFilePath: string | undefined;
+
     try {
       if (!req.file) {
-        return res.status(400).json({ message: "Please upload an image file" });
+        throw new Error("No image file uploaded");
       }
 
-      try {
-        // Analyze the style with detailed breakdown
-        const analysis = await analyzeStyle(req.file.path);
+      uploadedFilePath = req.file.path;
+      console.log("Processing image:", uploadedFilePath);
 
-        // Send the complete analysis response
-        res.json({
-          message: "Style analysis completed successfully",
-          analysis: {
-            ...analysis,
-          }
-        });
+      // Analyze the style
+      const analysis = await analyzeStyle(uploadedFilePath);
 
-        // Clean up uploaded file
-        fs.unlink(req.file.path, (err) => {
+      // Send response
+      res.json({
+        success: true,
+        message: "Style analysis completed successfully",
+        analysis
+      });
+
+    } catch (error: any) {
+      console.error("Style analysis error:", error);
+      const statusCode = error.status || 500;
+      const errorMessage = error.message || "An error occurred during style analysis";
+
+      res.status(statusCode).json({
+        success: false,
+        message: errorMessage
+      });
+
+    } finally {
+      // Clean up uploaded file
+      if (uploadedFilePath && fs.existsSync(uploadedFilePath)) {
+        fs.unlink(uploadedFilePath, (err) => {
           if (err) console.error("Error removing uploaded file:", err);
         });
-      } catch (analysisError: any) {
-        console.error("Analysis error:", analysisError);
-        res.status(500).json({
-          message: "Failed to analyze style. Please try again.",
-          error: analysisError.message
-        });
       }
+    }
+  });
+
+  // Get available products
+  app.get("/api/products", async (req, res) => {
+    try {
+      const allProducts = await db.query.products.findMany();
+      res.json({ success: true, products: allProducts });
     } catch (error: any) {
-      console.error("Error in style analysis:", error);
+      console.error("Error fetching products:", error);
       res.status(500).json({
-        message: "Failed to process the image. Please try again.",
-        error: error.message
+        success: false,
+        message: "Failed to fetch products"
       });
     }
   });
