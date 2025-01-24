@@ -2,7 +2,7 @@ import OpenAI from "openai";
 import { pgTable, text, serial, integer, boolean, timestamp, decimal, jsonb } from "drizzle-orm/pg-core";
 import { db } from "@db";
 import { products } from "@db/schema";
-import { like, or } from "drizzle-orm";
+import { like, or, and, eq } from "drizzle-orm";
 import * as fs from 'fs';
 
 const openai = new OpenAI({ baseURL: "https://api.x.ai/v1", apiKey: process.env.XAI_API_KEY });
@@ -13,9 +13,22 @@ interface StyleAnalysisResult {
   recommendations: any[];
   styleDescription: string;
   outfitBreakdown: {
-    topwear?: string;
-    bottomwear?: string;
-    footwear?: string;
+    topwear?: {
+      type: string;
+      style: string;
+      fit: string;
+      material?: string;
+    };
+    bottomwear?: {
+      type: string;
+      style: string;
+      fit: string;
+      material?: string;
+    };
+    footwear?: {
+      type: string;
+      style: string;
+    };
     accessories?: string[];
   };
   stylingTips: string[];
@@ -46,20 +59,39 @@ export async function analyzeStyle(imagePath: string): Promise<StyleAnalysisResu
           {
             role: "system",
             content: `You are an expert fashion stylist specializing in detailed outfit analysis and personalized recommendations. 
-            Break down the outfit into specific components and provide tailored style suggestions.`
+            Your task is to provide a comprehensive analysis of the outfit, focusing on specific garment details, fit, and styling elements.
+            Break down each piece and suggest complementary items that would enhance the existing style.`
           },
           {
             role: "user",
             content: [
               {
                 type: "text",
-                text: `Please provide a detailed analysis of this outfit with the following structure:
-                1. Break down each component of the outfit (top, bottom, footwear, accessories)
-                2. Identify specific style elements (e.g., fit, cut, styling choices)
-                3. List the dominant colors and patterns
-                4. Categorize the overall style (e.g., business casual, streetwear)
-                5. Suggest 3-4 specific complementary pieces that would work well with this outfit
-                6. Provide 2-3 styling tips for enhancing this look`
+                text: `Analyze this outfit in detail and provide the following information in a structured format:
+
+1. Detailed Outfit Breakdown:
+   - Top: Describe type (e.g., t-shirt, sweater), fit (loose, fitted), material if visible, and any notable design elements
+   - Bottom: Specify type (e.g., jeans, trousers), fit style, and material
+   - Footwear: Detail the style and type
+   - Accessories: List any visible accessories
+
+2. Style Analysis:
+   - Identify the specific style categories (e.g., minimalist streetwear, smart casual)
+   - Note the fit preferences shown in the outfit
+   - Describe how the pieces work together
+
+3. Color Analysis:
+   - List the main colors used
+   - Describe how the colors are coordinated
+
+4. Specific Recommendations:
+   - Suggest complementary pieces that would work with existing items
+   - Recommend alternatives for each main piece
+   - Propose accessories that would enhance the look
+
+5. Styling Tips:
+   - Provide specific advice for styling these pieces differently
+   - Suggest ways to elevate the current look`
               },
               {
                 type: "image_url",
@@ -114,28 +146,92 @@ async function findRelevantProducts(
   colors: string[],
   outfitBreakdown: any
 ): Promise<any[]> {
-  // Query products that complement the current outfit
-  const recommendations = await db.query.products.findMany({
-    where: (products, { or, and }) => or(
-      // Match by style categories
-      ...styleCategories.map(category => 
-        like(products.tags, `%${category.toLowerCase()}%`)
-      ),
-      // Match by complementary colors
-      ...colors.map(color =>
-        like(products.colors, `%${color.toLowerCase()}%`)
-      ),
-      // Match by missing outfit components
-      // If no footwear is detected, prioritize footwear recommendations
-      !outfitBreakdown.footwear && like(products.category, '%shoes%'),
-      // If no accessories detected, suggest some
-      (!outfitBreakdown.accessories || outfitBreakdown.accessories.length === 0) && 
-        like(products.category, '%accessory%')
-    ),
-    limit: 5
-  });
+  try {
+    const recommendations: any[] = [];
 
-  return recommendations;
+    // Helper function to get complementary colors
+    const getComplementaryColors = (color: string) => {
+      // Simple complementary color mapping
+      const complementary: Record<string, string[]> = {
+        'black': ['white', 'gray', 'beige'],
+        'white': ['black', 'navy', 'gray'],
+        'blue': ['brown', 'beige', 'gray'],
+        'brown': ['blue', 'white', 'cream'],
+        // Add more color combinations as needed
+      };
+      return complementary[color.toLowerCase()] || [];
+    };
+
+    // Find complementary pieces based on the outfit breakdown
+    if (outfitBreakdown.topwear) {
+      // Find complementary bottoms
+      const complementaryBottoms = await db.query.products.findMany({
+        where: (products, { or, and }) => and(
+          or(
+            like(products.category, '%pants%'),
+            like(products.category, '%skirt%'),
+            like(products.category, '%shorts%')
+          ),
+          or(
+            ...styleCategories.map(category => 
+              like(products.tags, `%${category.toLowerCase()}%`)
+            ),
+            ...colors.flatMap(color => 
+              getComplementaryColors(color).map(complementary =>
+                like(products.colors, `%${complementary}%`)
+              )
+            )
+          )
+        ),
+        limit: 2
+      });
+      recommendations.push(...complementaryBottoms);
+    }
+
+    if (outfitBreakdown.bottomwear) {
+      // Find complementary tops
+      const complementaryTops = await db.query.products.findMany({
+        where: (products, { or, and }) => and(
+          or(
+            like(products.category, '%shirt%'),
+            like(products.category, '%sweater%'),
+            like(products.category, '%jacket%')
+          ),
+          or(
+            ...styleCategories.map(category => 
+              like(products.tags, `%${category.toLowerCase()}%`)
+            ),
+            ...colors.flatMap(color => 
+              getComplementaryColors(color).map(complementary =>
+                like(products.colors, `%${complementary}%`)
+              )
+            )
+          )
+        ),
+        limit: 2
+      });
+      recommendations.push(...complementaryTops);
+    }
+
+    // Always suggest accessories
+    const accessories = await db.query.products.findMany({
+      where: (products, { and, or }) => and(
+        like(products.category, '%accessory%'),
+        or(
+          ...styleCategories.map(category => 
+            like(products.tags, `%${category.toLowerCase()}%`)
+          )
+        )
+      ),
+      limit: 1
+    });
+    recommendations.push(...accessories);
+
+    return recommendations;
+  } catch (error) {
+    console.error("Error finding relevant products:", error);
+    return [];
+  }
 }
 
 function provideFallbackAnalysis(): StyleAnalysisResult {
@@ -143,11 +239,22 @@ function provideFallbackAnalysis(): StyleAnalysisResult {
     dominantColors: ["black", "white", "gray"],
     styleCategories: ["casual", "modern", "versatile"],
     recommendations: [],
-    styleDescription: "Your outfit appears to have a modern, versatile style that can be dressed up or down. The neutral color palette provides excellent flexibility for mixing and matching with other pieces.",
+    styleDescription: "Your outfit appears to have a modern, versatile style suitable for various occasions.",
     outfitBreakdown: {
-      topwear: "Cannot determine",
-      bottomwear: "Cannot determine",
-      footwear: "Cannot determine",
+      topwear: {
+        type: "Cannot determine",
+        style: "Cannot determine",
+        fit: "Cannot determine"
+      },
+      bottomwear: {
+        type: "Cannot determine",
+        style: "Cannot determine",
+        fit: "Cannot determine"
+      },
+      footwear: {
+        type: "Cannot determine",
+        style: "Cannot determine"
+      },
       accessories: []
     },
     stylingTips: [
@@ -160,39 +267,70 @@ function provideFallbackAnalysis(): StyleAnalysisResult {
 function extractOutfitBreakdown(analysis: string): any {
   const breakdown: any = {};
 
-  // Extract top
-  const topMatch = analysis.match(/top:?\s*([^\.]+)/i);
-  if (topMatch) breakdown.topwear = topMatch[1].trim();
+  // Extract top details
+  const topSection = analysis.match(/top:?\s*([^\.]+(?:\.[^\.]+)*)/i);
+  if (topSection) {
+    const topText = topSection[1];
+    breakdown.topwear = {
+      type: extractDetail(topText, 'type', ['shirt', 'sweater', 'jacket', 't-shirt', 'blouse']),
+      style: extractDetail(topText, 'style', ['casual', 'formal', 'relaxed', 'structured']),
+      fit: extractDetail(topText, 'fit', ['loose', 'fitted', 'oversized', 'slim']),
+      material: extractDetail(topText, 'material', ['cotton', 'wool', 'denim', 'silk', 'leather'])
+    };
+  }
 
-  // Extract bottom
-  const bottomMatch = analysis.match(/bottom:?\s*([^\.]+)/i);
-  if (bottomMatch) breakdown.bottomwear = bottomMatch[1].trim();
+  // Extract bottom details
+  const bottomSection = analysis.match(/bottom:?\s*([^\.]+(?:\.[^\.]+)*)/i);
+  if (bottomSection) {
+    const bottomText = bottomSection[1];
+    breakdown.bottomwear = {
+      type: extractDetail(bottomText, 'type', ['jeans', 'trousers', 'pants', 'skirt', 'shorts']),
+      style: extractDetail(bottomText, 'style', ['casual', 'formal', 'relaxed', 'structured']),
+      fit: extractDetail(bottomText, 'fit', ['loose', 'fitted', 'slim', 'straight', 'skinny']),
+      material: extractDetail(bottomText, 'material', ['denim', 'cotton', 'wool', 'leather'])
+    };
+  }
 
-  // Extract footwear
-  const footwearMatch = analysis.match(/shoes:?\s*([^\.]+)/i);
-  if (footwearMatch) breakdown.footwear = footwearMatch[1].trim();
+  // Extract footwear details
+  const footwearSection = analysis.match(/(?:footwear|shoes):?\s*([^\.]+(?:\.[^\.]+)*)/i);
+  if (footwearSection) {
+    const footwearText = footwearSection[1];
+    breakdown.footwear = {
+      type: extractDetail(footwearText, 'type', ['sneakers', 'boots', 'loafers', 'sandals']),
+      style: extractDetail(footwearText, 'style', ['casual', 'formal', 'athletic', 'dressy'])
+    };
+  }
 
   // Extract accessories
-  const accessoriesMatch = analysis.match(/accessories:?\s*([^\.]+)/i);
-  if (accessoriesMatch) {
-    breakdown.accessories = accessoriesMatch[1]
+  const accessoriesSection = analysis.match(/accessories:?\s*([^\.]+(?:\.[^\.]+)*)/i);
+  if (accessoriesSection) {
+    breakdown.accessories = accessoriesSection[1]
       .split(',')
       .map((item: string) => item.trim())
-      .filter((item: string) => item.length > 0);
+      .filter((item: string) => item.length > 0 && item.toLowerCase() !== 'none');
   }
 
   return breakdown;
 }
 
+function extractDetail(text: string, type: string, possibilities: string[]): string {
+  for (const possibility of possibilities) {
+    if (text.toLowerCase().includes(possibility.toLowerCase())) {
+      return possibility;
+    }
+  }
+  return 'unspecified';
+}
+
 function extractStyleCategories(analysis: string): string[] {
   if (!analysis) return [];
-  const categoryMatches = analysis.match(/casual|formal|streetwear|bohemian|classic|modern|urban|preppy|athletic|streetwear|minimalist|vintage|contemporary|business casual|smart casual/gi);
+  const categoryMatches = analysis.match(/casual|formal|streetwear|bohemian|classic|modern|urban|preppy|athletic|minimalist|vintage|contemporary|business casual|smart casual|chic|trendy|elegant|sophisticated/gi);
   return Array.from(new Set(categoryMatches || [])).map(cat => cat.toLowerCase());
 }
 
 function extractColors(analysis: string): string[] {
   if (!analysis) return [];
-  const colorMatches = analysis.match(/black|white|red|blue|green|yellow|brown|grey|navy|beige|pink|purple|olive|maroon|tan|khaki|charcoal|cream|burgundy|forest green/gi);
+  const colorMatches = analysis.match(/black|white|red|blue|green|yellow|brown|grey|navy|beige|pink|purple|olive|maroon|tan|khaki|charcoal|cream|burgundy|forest green|silver|gold|copper|bronze/gi);
   return Array.from(new Set(colorMatches || [])).map(color => color.toLowerCase());
 }
 
