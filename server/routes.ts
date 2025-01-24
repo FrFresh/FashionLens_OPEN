@@ -6,26 +6,12 @@ import { eq, like, and, or } from "drizzle-orm";
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+import { analyzeStyle } from "./services/styleAnalysis";
 
 // Create uploads directory if it doesn't exist
 const uploadsDir = path.join(process.cwd(), 'uploads');
 if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
-}
-
-// Helper function to format product suggestions
-function formatProductSuggestions(products: any[]) {
-  return products.map(product => ({
-    id: product.id,
-    name: product.name,
-    brand: product.brand,
-    price: product.price,
-    description: product.description,
-    imageUrl: product.imageUrl,
-    tags: JSON.parse(product.tags),
-    colors: JSON.parse(product.colors),
-    sizes: JSON.parse(product.sizes)
-  }));
 }
 
 // Configure multer for image uploads
@@ -54,6 +40,21 @@ const upload = multer({
     }
   }
 });
+
+// Helper function to format product suggestions
+function formatProductSuggestions(products: any[]) {
+  return products.map(product => ({
+    id: product.id,
+    name: product.name,
+    brand: product.brand,
+    price: product.price,
+    description: product.description,
+    imageUrl: product.imageUrl,
+    tags: JSON.parse(product.tags),
+    colors: JSON.parse(product.colors),
+    sizes: JSON.parse(product.sizes)
+  }));
+}
 
 // Helper function to handle fashion queries
 async function handleFashionQuery(query: string) {
@@ -287,43 +288,57 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Style Analysis API with improved error handling
+  // Enhanced Style Analysis API with AI integration
   app.post("/api/style-analysis", (req, res) => {
     upload.single('image')(req, res, async (err) => {
       try {
         if (err instanceof multer.MulterError) {
-          // A Multer error occurred when uploading
           if (err.code === 'LIMIT_FILE_SIZE') {
             return res.status(400).json({ message: "File is too large. Maximum size is 5MB" });
           }
           return res.status(400).json({ message: err.message });
         } else if (err) {
-          // An unknown error occurred
           return res.status(400).json({ message: err.message });
         }
 
-        // Check if file exists
         if (!req.file) {
           return res.status(400).json({ message: "Please upload an image file" });
         }
 
-        // Process the uploaded file
-        const mockAnalysis = {
-          dominantColors: ["#000000", "#FFFFFF", "#FF0000"],
-          styleCategories: ["Casual", "Modern", "Urban"],
-          recommendations: await db.query.products.findMany({
-            where: (products, { like }) => like(products.tags, '%casual%'),
-            limit: 3
-          })
-        };
+        // Process the uploaded file using the AI style analysis service
+        const analysis = await analyzeStyle(req.file.path);
+
+        // Format product recommendations with complete details
+        const recommendations = analysis.recommendations.map(product => ({
+          id: product.id,
+          name: product.name,
+          brand: product.brand,
+          price: product.price,
+          description: product.description,
+          imageUrl: product.imageUrl,
+          tags: JSON.parse(product.tags || '[]'),
+          colors: JSON.parse(product.colors || '[]'),
+          sizes: JSON.parse(product.sizes || '[]')
+        }));
 
         res.json({
           message: "Style analysis completed successfully",
-          analysis: mockAnalysis
+          analysis: {
+            ...analysis,
+            recommendations
+          }
+        });
+
+        // Clean up uploaded file after processing
+        fs.unlink(req.file.path, (err) => {
+          if (err) console.error("Error removing uploaded file:", err);
         });
       } catch (error) {
         console.error("Error in style analysis:", error);
-        res.status(500).json({ message: "Failed to process the image. Please try again." });
+        res.status(500).json({
+          message: "Failed to process the image. Please try again.",
+          error: error.message
+        });
       }
     });
   });
