@@ -4,7 +4,7 @@ import { products } from "@db/schema";
 import { like, or } from "drizzle-orm";
 import * as fs from 'fs';
 
-const openai = new OpenAI();
+const openai = new OpenAI({ baseURL: "https://api.x.ai/v1", apiKey: process.env.XAI_API_KEY });
 
 interface StyleAnalysisResult {
   dominantColors: string[];
@@ -15,9 +15,18 @@ interface StyleAnalysisResult {
 
 export async function analyzeStyle(imagePath: string): Promise<StyleAnalysisResult> {
   try {
-    // Analyze image using OpenAI's vision model
+    if (!fs.existsSync(imagePath)) {
+      throw new Error("Image file not found");
+    }
+
+    const imageBuffer = fs.readFileSync(imagePath);
+    if (!imageBuffer || imageBuffer.length === 0) {
+      throw new Error("Invalid image file");
+    }
+
+    // Analyze image using xAI's vision model
     const response = await openai.chat.completions.create({
-      model: "gpt-4-vision-preview",
+      model: "grok-2-vision-1212",
       messages: [
         {
           role: "system",
@@ -33,7 +42,7 @@ export async function analyzeStyle(imagePath: string): Promise<StyleAnalysisResu
             {
               type: "image_url",
               image_url: {
-                url: `data:image/jpeg;base64,${Buffer.from(fs.readFileSync(imagePath)).toString('base64')}`
+                url: `data:image/jpeg;base64,${imageBuffer.toString('base64')}`
               }
             }
           ]
@@ -44,7 +53,7 @@ export async function analyzeStyle(imagePath: string): Promise<StyleAnalysisResu
 
     const analysis = response.choices[0].message.content;
     if (!analysis) {
-      throw new Error("Failed to get analysis from OpenAI");
+      throw new Error("Failed to get analysis from AI");
     }
 
     // Parse the AI response to extract structured data
@@ -53,7 +62,7 @@ export async function analyzeStyle(imagePath: string): Promise<StyleAnalysisResu
 
     // Find matching products based on style categories and colors
     const recommendedProducts = await db.query.products.findMany({
-      where: (products, { or, and, like }) => or(
+      where: (products, { or }) => or(
         ...styleCategories.map(category => 
           like(products.tags, `%${category.toLowerCase()}%`)
         ),
@@ -70,20 +79,27 @@ export async function analyzeStyle(imagePath: string): Promise<StyleAnalysisResu
       recommendations: recommendedProducts,
       styleDescription: analysis
     };
-  } catch (error) {
+  } catch (error: any) {
     console.error("Error analyzing style:", error);
-    throw new Error("Failed to analyze style");
+    // Provide more specific error messages
+    if (error.message.includes('API key')) {
+      throw new Error("AI service configuration error. Please try again later.");
+    }
+    if (error.message.includes('file not found') || error.message.includes('Invalid image')) {
+      throw new Error("There was a problem processing your image. Please try uploading again.");
+    }
+    throw new Error(`Failed to analyze style: ${error.message || 'Unknown error occurred'}`);
   }
 }
 
 function extractStyleCategories(analysis: string): string[] {
   if (!analysis) return [];
-  const categoryMatches = analysis.match(/casual|formal|streetwear|bohemian|classic|modern|urban|preppy|athletic/gi);
-  return [...new Set(categoryMatches || [])].map(cat => cat.toLowerCase());
+  const categoryMatches = analysis.match(/casual|formal|streetwear|bohemian|classic|modern|urban|preppy|athletic|streetwear|minimalist|vintage|contemporary/gi);
+  return Array.from(new Set(categoryMatches || [])).map(cat => cat.toLowerCase());
 }
 
 function extractColors(analysis: string): string[] {
   if (!analysis) return [];
-  const colorMatches = analysis.match(/black|white|red|blue|green|yellow|brown|grey|navy|beige|pink|purple/gi);
-  return [...new Set(colorMatches || [])].map(color => color.toLowerCase());
+  const colorMatches = analysis.match(/black|white|red|blue|green|yellow|brown|grey|navy|beige|pink|purple|olive|maroon|tan|khaki/gi);
+  return Array.from(new Set(colorMatches || [])).map(color => color.toLowerCase());
 }
