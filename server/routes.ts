@@ -52,6 +52,11 @@ export function registerRoutes(app: Express): Server {
       uploadedFilePath = req.file.path;
       console.log("Processing image:", uploadedFilePath);
 
+      // Check if OpenAI API key is available
+      if (!process.env.OPENAI_API_KEY) {
+        throw new Error("OpenAI API key is not configured");
+      }
+
       // Analyze the style
       const analysis = await analyzeStyle(uploadedFilePath);
 
@@ -69,7 +74,8 @@ export function registerRoutes(app: Express): Server {
 
       res.status(statusCode).json({
         success: false,
-        message: errorMessage
+        message: errorMessage,
+        error: process.env.NODE_ENV === 'development' ? error.stack : undefined
       });
 
     } finally {

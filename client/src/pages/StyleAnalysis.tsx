@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Upload, Image as ImageIcon } from "lucide-react";
+import { Upload, Image as ImageIcon, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface StyleAnalysis {
@@ -16,9 +16,11 @@ export default function StyleAnalysis() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<StyleAnalysis | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
 
   const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setError(null); // Clear any previous errors
     const file = event.target.files?.[0];
     if (file) {
       if (file.size > 5 * 1024 * 1024) {
@@ -52,31 +54,40 @@ export default function StyleAnalysis() {
     if (!selectedImage) return;
 
     setIsAnalyzing(true);
+    setError(null);
     const formData = new FormData();
     formData.append('image', selectedImage);
 
     try {
+      console.log("Sending image for analysis...");
       const response = await fetch('/api/style-analysis', {
         method: 'POST',
         body: formData,
       });
 
+      const data = await response.json();
+
       if (!response.ok) {
-        throw new Error('Failed to analyze style');
+        throw new Error(data.message || 'Failed to analyze style');
       }
 
-      const result = await response.json();
-      setAnalysisResult(result.analysis);
+      if (!data.success) {
+        throw new Error(data.message || 'Analysis failed');
+      }
+
+      console.log("Analysis result:", data);
+      setAnalysisResult(data.analysis);
       toast({
         title: "Analysis Complete",
         description: "Your style has been analyzed successfully!"
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error analyzing style:', error);
+      setError(error.message || 'Failed to analyze style. Please try again.');
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Failed to analyze style. Please try again."
+        description: error.message || "Failed to analyze style. Please try again."
       });
     } finally {
       setIsAnalyzing(false);
@@ -84,10 +95,10 @@ export default function StyleAnalysis() {
   };
 
   return (
-    <div className="pt-16 container mx-auto px-4">
+    <div className="container mx-auto px-4 py-8">
       <h1 className="text-3xl font-bold mb-6">Style Analysis</h1>
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="lg:sticky lg:top-24">
+        <Card>
           <CardContent className="p-6">
             <div className="space-y-6">
               <div className="text-center">
@@ -113,6 +124,7 @@ export default function StyleAnalysis() {
                         setSelectedImage(null);
                         setPreviewUrl(null);
                         setAnalysisResult(null);
+                        setError(null);
                       }}
                     >
                       Remove Image
@@ -145,13 +157,26 @@ export default function StyleAnalysis() {
                 )}
               </div>
 
+              {error && (
+                <div className="text-red-500 text-sm text-center">
+                  {error}
+                </div>
+              )}
+
               <Button 
                 className="w-full" 
                 size="lg"
                 disabled={!selectedImage || isAnalyzing}
                 onClick={handleAnalyzeStyle}
               >
-                {isAnalyzing ? "Analyzing..." : "Analyze My Style"}
+                {isAnalyzing ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Analyzing...
+                  </>
+                ) : (
+                  "Analyze My Style"
+                )}
               </Button>
             </div>
           </CardContent>
@@ -194,8 +219,8 @@ export default function StyleAnalysis() {
                 <div>
                   <h3 className="font-medium mb-4">Recommended Items</h3>
                   <div className="grid gap-4">
-                    {analysisResult.recommendations.map((product) => (
-                      <Card key={product.id}>
+                    {analysisResult.recommendations.map((product, index) => (
+                      <Card key={index}>
                         <CardContent className="p-4">
                           <div className="flex gap-4">
                             <div className="w-20 h-20 relative rounded overflow-hidden">

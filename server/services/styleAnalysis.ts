@@ -1,7 +1,7 @@
 import OpenAI from "openai";
 import { db } from "@db";
 import { products } from "@db/schema";
-import { like, or, and } from "drizzle-orm";
+import { like, or } from "drizzle-orm";
 import * as fs from 'fs';
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
@@ -67,21 +67,40 @@ STYLE CATEGORIES:
       throw new Error("Failed to analyze image");
     }
 
-    // Parse colors section
-    const colorSection = analysis.match(/COLORS:\n([\s\S]*?)(?=\n\nSTYLE|$)/i);
-    const dominantColors = colorSection ? colorSection[1]
-      .split('\n')
-      .map(line => line.replace(/^-\s*/, '').trim())
-      .filter(Boolean)
-      .map(color => color.toLowerCase()) : [];
+    console.log("Raw AI response:", analysis); // Add logging for debugging
 
-    // Parse style categories section
-    const categorySection = analysis.match(/STYLE CATEGORIES:\n([\s\S]*?)$/i);
-    const styleCategories = categorySection ? categorySection[1]
-      .split('\n')
-      .map(line => line.replace(/^-\s*/, '').trim())
-      .filter(Boolean)
-      .map(category => category.toLowerCase()) : [];
+    // Parse colors section with better error handling
+    let dominantColors: string[] = [];
+    let styleCategories: string[] = [];
+
+    try {
+      const colorSection = analysis.match(/COLORS:\n([\s\S]*?)(?=\n\nSTYLE|$)/i);
+      if (colorSection && colorSection[1]) {
+        dominantColors = colorSection[1]
+          .split('\n')
+          .map(line => line.replace(/^-\s*/, '').trim())
+          .filter(Boolean)
+          .map(color => color.toLowerCase());
+      }
+
+      const categorySection = analysis.match(/STYLE CATEGORIES:\n([\s\S]*?)$/i);
+      if (categorySection && categorySection[1]) {
+        styleCategories = categorySection[1]
+          .split('\n')
+          .map(line => line.replace(/^-\s*/, '').trim())
+          .filter(Boolean)
+          .map(category => category.toLowerCase());
+      }
+    } catch (parseError) {
+      console.error("Error parsing AI response:", parseError);
+      console.log("Raw AI response:", analysis);
+      throw new Error("Failed to parse style analysis results");
+    }
+
+    // Validate we have at least some results
+    if (dominantColors.length === 0 && styleCategories.length === 0) {
+      throw new Error("Could not extract style information from the image");
+    }
 
     // Get recommendations based on both colors and style categories
     const recommendations = await getRecommendations(dominantColors, styleCategories);
@@ -103,18 +122,19 @@ async function getRecommendations(colors: string[], categories: string[]): Promi
     if (!colors.length && !categories.length) return [];
 
     // Create conditions for both colors and categories
-    const conditions = [
-      ...colors.map(color => like(products.colors, `%${color}%`)),
-      ...categories.flatMap(category => {
-        // Split category into individual words for better matching
-        const words = category.split(/\s+/);
-        return words.map(word => like(products.tags, `%${word}%`));
-      })
-    ];
+    const colorConditions = colors.map(color => like(products.colors, `%${color}%`));
+    const categoryConditions = categories.flatMap(category => {
+      const words = category.split(/\s+/);
+      return words.map(word => like(products.tags, `%${word}%`));
+    });
+
+    // Combine all conditions
+    const allConditions = [...colorConditions, ...categoryConditions];
+    if (allConditions.length === 0) return [];
 
     // Find products that match the style categories and colors
     const matchingProducts = await db.query.products.findMany({
-      where: or(...conditions),
+      where: or(...allConditions),
       limit: 3
     });
 
