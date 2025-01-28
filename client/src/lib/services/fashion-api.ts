@@ -75,7 +75,7 @@ export async function searchFashionItems(query: string): Promise<FashionItem[]> 
     }
 
     const data = await response.json();
-    return data.products?.slice(0, 3) || [];
+    return Array.isArray(data.products) ? data.products.slice(0, 3) : [];
   } catch (error) {
     console.error('Error searching fashion items:', error);
     throw error instanceof FashionAPIError ? error : new FashionAPIError('Failed to search fashion items');

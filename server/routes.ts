@@ -90,8 +90,13 @@ export function registerRoutes(app: Express): Server {
 
   // Get available products
   app.get("/api/products", async (_req, res) => {
-    const products = await db.query.products.findMany();
-    res.json({ success: true, products });
+    try {
+      const products = await db.query.products.findMany();
+      res.json({ success: true, products: products || [] });
+    } catch (error) {
+      console.error("Error fetching products:", error);
+      res.json({ success: false, products: [] });
+    }
   });
 
   const httpServer = createServer(app);
