@@ -133,12 +133,20 @@ async function getRecommendations(colors: string[], categories: string[]): Promi
     if (allConditions.length === 0) return [];
 
     // Find products that match the style categories and colors
-    const matchingProducts = await db.query.products.findMany({
-      where: or(...allConditions),
-      limit: 3
-    });
+    const matchingProducts = await db
+      .select()
+      .from(products)
+      .where(or(...allConditions))
+      .limit(3);
 
     // Format the recommendations
+    console.log("Found matching products:", matchingProducts);
+    
+    if (!Array.isArray(matchingProducts)) {
+      console.error("Expected array of products, got:", typeof matchingProducts);
+      return [];
+    }
+
     return matchingProducts.map(product => ({
       id: product.id,
       name: product.name,
