@@ -3,12 +3,60 @@ import { db } from "@db";
 import { products } from "@db/schema";
 import { like, or } from "drizzle-orm";
 import * as fs from 'fs';
+import * as path from 'path';
 
-// Use xAI's Grok-2-vision model
-const openai = new OpenAI({ 
-  baseURL: "https://api.x.ai/v1", 
-  apiKey: process.env.XAI_API_KEY || process.env.OPENAI_API_KEY 
-});
+// Track the last uploaded image path for debugging
+let lastUploadedImagePath: string | null = null;
+
+// Set up AI client based on available API keys
+let openaiClient: OpenAI;
+let visionModel: string;
+let isOpenAI = false;
+
+// Use OpenAI as our primary AI provider
+if (process.env.OPENAI_API_KEY) {
+  console.log("Using OpenAI GPT-4 Vision for style analysis");
+  openaiClient = new OpenAI({ 
+    apiKey: process.env.OPENAI_API_KEY 
+  });
+  visionModel = "gpt-4-vision-preview";
+  isOpenAI = true;
+} else if (process.env.XAI_API_KEY) {
+  console.log("Using xAI's Grok vision models for analysis");
+  openaiClient = new OpenAI({ 
+    baseURL: "https://api.x.ai/v1", 
+    apiKey: process.env.XAI_API_KEY
+  });
+  visionModel = "grok-2-vision-1212";
+} else {
+  console.error("No AI API keys configured - analysis will fail");
+  // Initialize with empty key to avoid TypeScript errors
+  openaiClient = new OpenAI({ apiKey: "" });
+  visionModel = "gpt-4-vision-preview";
+}
+
+// Function to get the last uploaded image path
+export function setLastUploadedImage(imagePath: string) {
+  lastUploadedImagePath = imagePath;
+  console.log("Set last uploaded image path:", lastUploadedImagePath);
+}
+
+// Function to analyze the last uploaded image without a new upload
+export async function analyzeLastUploadedImage(): Promise<StyleAnalysisFormatted | null> {
+  if (!lastUploadedImagePath) {
+    console.error("No last uploaded image available");
+    return null;
+  }
+  
+  // Check if the file exists
+  if (!fs.existsSync(lastUploadedImagePath)) {
+    console.error(`File not found: ${lastUploadedImagePath}`);
+    return null;
+  }
+  
+  console.log(`Analyzing last uploaded image: ${lastUploadedImagePath}`);
+  return await analyzeStyleFormatted(lastUploadedImagePath);
+}
 
 interface StyleAnalysisResult {
   dominantColors: string[];
@@ -27,10 +75,10 @@ export async function analyzeStyleFormatted(imagePath: string): Promise<StyleAna
   try {
     const imageBuffer = fs.readFileSync(imagePath);
 
-    console.log("Using xAI's Grok vision model for style analysis with formatted output");
+    console.log(`Using ${isOpenAI ? 'OpenAI GPT-4 Vision' : 'xAI Grok vision'} for structured style analysis`);
     
-    const response = await openai.chat.completions.create({
-      model: "grok-2-vision-1212",
+    const response = await openaiClient.chat.completions.create({
+      model: visionModel,
       messages: [
         {
           role: "system",
@@ -72,7 +120,7 @@ Do not include any other text in your response besides this JSON.`
         }
       ],
       response_format: { type: "json_object" },
-      max_tokens: 500
+      max_tokens: isOpenAI ? 1000 : 500
     });
 
     const analysis = response.choices[0].message.content;
@@ -105,10 +153,10 @@ export async function analyzeStyle(imagePath: string): Promise<StyleAnalysisResu
   try {
     const imageBuffer = fs.readFileSync(imagePath);
 
-    console.log("Using xAI's Grok vision model for style analysis");
+    console.log(`Using ${isOpenAI ? 'OpenAI GPT-4 Vision' : 'xAI Grok vision'} for detailed style analysis`);
     
-    const response = await openai.chat.completions.create({
-      model: "grok-2-vision-1212",
+    const response = await openaiClient.chat.completions.create({
+      model: visionModel,
       messages: [
         {
           role: "system",
@@ -150,7 +198,7 @@ STYLE CATEGORIES:
           ]
         }
       ],
-      max_tokens: 500
+      max_tokens: isOpenAI ? 1000 : 500
     });
 
     const analysis = response.choices[0].message.content;

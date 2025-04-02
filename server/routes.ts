@@ -6,7 +6,12 @@ import { like, or, eq, and } from "drizzle-orm";
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
-import { analyzeStyle, analyzeStyleFormatted } from "./services/styleAnalysis";
+import { 
+  analyzeStyle, 
+  analyzeStyleFormatted, 
+  setLastUploadedImage, 
+  analyzeLastUploadedImage 
+} from "./services/styleAnalysis";
 
 // Ensure uploads directory exists
 const uploadsDir = path.join(process.cwd(), 'uploads');
@@ -51,6 +56,9 @@ export function registerRoutes(app: Express): Server {
 
       uploadedFilePath = req.file.path;
       console.log("Processing image:", uploadedFilePath);
+      
+      // Track the last uploaded image path for later use
+      setLastUploadedImage(uploadedFilePath);
 
       // Check if OpenAI or XAI API key is available
       if (!process.env.XAI_API_KEY && !process.env.OPENAI_API_KEY) {
@@ -79,12 +87,9 @@ export function registerRoutes(app: Express): Server {
       });
 
     } finally {
-      // Clean up uploaded file
-      if (uploadedFilePath && fs.existsSync(uploadedFilePath)) {
-        fs.unlink(uploadedFilePath, (err) => {
-          if (err) console.error("Error removing uploaded file:", err);
-        });
-      }
+      // We're keeping the last uploaded file for later analysis
+      // No cleanup needed as we want to keep the file for the last-image endpoint
+      console.log("Keeping uploaded file for later analysis:", uploadedFilePath);
     }
   });
 
@@ -110,6 +115,9 @@ export function registerRoutes(app: Express): Server {
 
       uploadedFilePath = req.file.path;
       console.log("Processing image for formatted style analysis:", uploadedFilePath);
+      
+      // Track the last uploaded image path for later use
+      setLastUploadedImage(uploadedFilePath);
 
       // Check if OpenAI or XAI API key is available
       if (!process.env.XAI_API_KEY && !process.env.OPENAI_API_KEY) {
@@ -131,12 +139,40 @@ export function registerRoutes(app: Express): Server {
       });
 
     } finally {
-      // Clean up uploaded file
-      if (uploadedFilePath && fs.existsSync(uploadedFilePath)) {
-        fs.unlink(uploadedFilePath, (err) => {
-          if (err) console.error("Error removing uploaded file:", err);
+      // We're keeping the last uploaded file for later analysis
+      // No cleanup needed as we want to keep the file for the last-image endpoint
+      console.log("Keeping uploaded file for later analysis:", uploadedFilePath);
+    }
+  });
+
+  // Analyze last uploaded image without new upload
+  app.get("/api/style-analysis/last-image", async (_req, res) => {
+    try {
+      const analysis = await analyzeLastUploadedImage();
+      
+      if (!analysis) {
+        return res.status(404).json({
+          success: false,
+          message: "No image has been uploaded yet",
+          colorPalette: [],
+          fit: "No image available",
+          aesthetic: "No image available"
         });
       }
+      
+      res.json({
+        success: true,
+        ...analysis
+      });
+    } catch (error: any) {
+      console.error("Error analyzing last uploaded image:", error);
+      res.status(500).json({
+        success: false,
+        message: error.message || "Failed to analyze last uploaded image",
+        colorPalette: [],
+        fit: "Error during analysis",
+        aesthetic: "Error during analysis"
+      });
     }
   });
 

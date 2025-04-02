@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { Home, MessageSquare, Ruler } from "lucide-react";
+import { Home, MessageSquare, Ruler, Camera } from "lucide-react";
 
 export default function Navigation() {
   return (
@@ -17,6 +17,13 @@ export default function Navigation() {
               <span className="flex items-center gap-2 text-sm font-medium">
                 <Home className="h-4 w-4" />
                 <span>Home</span>
+              </span>
+            </Link>
+
+            <Link href="/style-analysis">
+              <span className="flex items-center gap-2 text-sm font-medium">
+                <Camera className="h-4 w-4" />
+                <span>Style Analysis</span>
               </span>
             </Link>
 

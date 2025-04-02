@@ -59,6 +59,47 @@ export default function StyleAnalysis() {
     }
   };
 
+  // Function to analyze the last uploaded image
+  const analyzeLastUploadedImage = async () => {
+    try {
+      setIsAnalyzing(true);
+      setError(null);
+      setClassicAnalysisResult(null);
+      setFormattedAnalysisResult(null);
+      
+      console.log("Analyzing last uploaded image...");
+      
+      const response = await fetch('/api/style-analysis/last-image');
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'No previous image found');
+      }
+      
+      const data = await response.json();
+      console.log("Last image analysis result:", data);
+      
+      // Set the formatted analysis result
+      setFormattedAnalysisResult(data);
+      setAnalysisMode('formatted'); // Switch to formatted view
+      
+      toast({
+        title: "Analysis Complete",
+        description: "Last uploaded image analysis completed successfully!"
+      });
+    } catch (error: any) {
+      console.error('Error analyzing last image:', error);
+      setError(error.message || 'Failed to analyze last uploaded image.');
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.message || "No previous image found or analysis failed."
+      });
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
   const handleAnalyzeStyle = async () => {
     if (!selectedImage) return;
 
@@ -191,6 +232,16 @@ export default function StyleAnalysis() {
                     <p className="text-sm text-muted-foreground">
                       Supported formats: JPG, PNG (max 5MB)
                     </p>
+                    
+                    <div className="mt-4">
+                      <Button 
+                        variant="outline"
+                        onClick={analyzeLastUploadedImage}
+                        disabled={isAnalyzing}
+                      >
+                        Use Last Uploaded Image
+                      </Button>
+                    </div>
                   </div>
                 )}
               </div>
