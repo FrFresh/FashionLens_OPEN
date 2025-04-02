@@ -6,7 +6,7 @@ import { like, or, eq, and } from "drizzle-orm";
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
-import { analyzeStyle } from "./services/styleAnalysis";
+import { analyzeStyle, analyzeStyleFormatted } from "./services/styleAnalysis";
 
 // Ensure uploads directory exists
 const uploadsDir = path.join(process.cwd(), 'uploads');
@@ -99,6 +99,47 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Formatted Style Analysis endpoint - returns JSON in specific format
+  app.post("/api/style-analysis/formatted", upload.single('image'), async (req, res) => {
+    let uploadedFilePath: string | undefined;
+
+    try {
+      if (!req.file) {
+        throw new Error("No image file uploaded");
+      }
+
+      uploadedFilePath = req.file.path;
+      console.log("Processing image for formatted style analysis:", uploadedFilePath);
+
+      // Check if OpenAI or XAI API key is available
+      if (!process.env.XAI_API_KEY && !process.env.OPENAI_API_KEY) {
+        throw new Error("Neither XAI nor OpenAI API key is configured");
+      }
+
+      // Analyze the style in the requested format
+      const formattedAnalysis = await analyzeStyleFormatted(uploadedFilePath);
+
+      // Send response directly in the requested format
+      res.json(formattedAnalysis);
+
+    } catch (error: any) {
+      console.error("Formatted style analysis error:", error);
+      res.status(500).json({
+        colorPalette: [],
+        fit: "Error: " + (error.message || "Analysis failed"),
+        aesthetic: "Error: Could not determine aesthetic"
+      });
+
+    } finally {
+      // Clean up uploaded file
+      if (uploadedFilePath && fs.existsSync(uploadedFilePath)) {
+        fs.unlink(uploadedFilePath, (err) => {
+          if (err) console.error("Error removing uploaded file:", err);
+        });
+      }
+    }
+  });
+
   // Get outfit recommendations
   app.get("/api/outfits", async (req, res) => {
     try {
@@ -138,18 +179,35 @@ export function registerRoutes(app: Express): Server {
       const parsedOutfits = outfitResults.map(outfit => {
         try {
           // Handle different formats of items data
-          let parsedItems;
-          const itemsStr = outfit.items as string;
+          let parsedItems: any[] = [];
           
-          // Check if it's a simple array of IDs or a complex array of objects
-          if (itemsStr.startsWith('[{"id"') || itemsStr.includes('"name"')) {
-            // It's our newer format with full item objects
-            parsedItems = JSON.parse(itemsStr);
+          // If it's already an array
+          if (Array.isArray(outfit.items)) {
+            parsedItems = [...outfit.items];
+          } else if (outfit.items === null) {
+            // Handle null case
+            parsedItems = [];
+          } else if (typeof outfit.items === 'object') {
+            // Handle object case (could be a JsonValue from database)
+            // This converts the object to an array if possible
+            const objWithLength = outfit.items as any;
+            if (objWithLength.length !== undefined) {
+              for (let i = 0; i < objWithLength.length; i++) {
+                if (objWithLength[i] !== undefined) {
+                  parsedItems.push(objWithLength[i]);
+                }
+              }
+            }
           } else {
-            // It's our older format with just product IDs
-            const productIds = JSON.parse(itemsStr);
-            // For older format, we'll return the IDs for now and enhance this later
-            parsedItems = Array.isArray(productIds) ? productIds : [productIds];
+            // Otherwise try to parse the string
+            const itemsStr = outfit.items as string;
+            if (typeof itemsStr === 'string') {
+              // Try to parse it as JSON
+              const parsed = JSON.parse(itemsStr);
+              
+              // Convert to array if needed
+              parsedItems = Array.isArray(parsed) ? parsed : [parsed];
+            }
           }
           
           return {

@@ -16,6 +16,91 @@ interface StyleAnalysisResult {
   recommendations: any[];
 }
 
+// New format requested by user
+interface StyleAnalysisFormatted {
+  colorPalette: string[];
+  fit: string;
+  aesthetic: string;
+}
+
+export async function analyzeStyleFormatted(imagePath: string): Promise<StyleAnalysisFormatted> {
+  try {
+    const imageBuffer = fs.readFileSync(imagePath);
+
+    console.log("Using xAI's Grok vision model for style analysis with formatted output");
+    
+    const response = await openai.chat.completions.create({
+      model: "grok-2-vision-1212",
+      messages: [
+        {
+          role: "system",
+          content: `You are a fashion expert specializing in personal style analysis. 
+          Analyze outfits with specific attention to:
+          1. Color palette and combinations
+          2. Specific clothing types and their distinctive features
+          3. Fit and silhouette (loose, tight, oversized, fitted, etc.)
+          4. Overall style direction and aesthetic (minimalist, streetwear, casual, preppy, etc.)
+          Provide factual, detailed observations that can be used for matching similar items.`
+        },
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: `Analyze this outfit and provide the following details in JSON format:
+
+1. A list of dominant colors in the outfit (use standard color names)
+2. The fit of the clothing (loose, tight, oversized, fitted, relaxed, etc.)
+3. The overall aesthetic (minimalist, streetwear, casual, preppy, bohemian, etc.)
+
+Return ONLY a JSON object with this exact structure:
+{
+  "colorPalette": ["color1", "color2", "color3"],
+  "fit": "description of the fit",
+  "aesthetic": "overall style aesthetic"
+}
+
+Do not include any other text in your response besides this JSON.`
+            },
+            {
+              type: "image_url",
+              image_url: {
+                url: `data:image/jpeg;base64,${imageBuffer.toString('base64')}`
+              }
+            }
+          ]
+        }
+      ],
+      response_format: { type: "json_object" },
+      max_tokens: 500
+    });
+
+    const analysis = response.choices[0].message.content;
+    if (!analysis) {
+      throw new Error("Failed to analyze image");
+    }
+
+    console.log("Raw AI response:", analysis);
+
+    // Parse the JSON response
+    const parsedAnalysis = JSON.parse(analysis);
+    
+    return {
+      colorPalette: parsedAnalysis.colorPalette || [],
+      fit: parsedAnalysis.fit || "unknown",
+      aesthetic: parsedAnalysis.aesthetic || "unknown"
+    };
+
+  } catch (error: any) {
+    console.error("Style analysis error:", error);
+    return {
+      colorPalette: [],
+      fit: "Error analyzing fit",
+      aesthetic: "Error analyzing aesthetic"
+    };
+  }
+}
+
 export async function analyzeStyle(imagePath: string): Promise<StyleAnalysisResult> {
   try {
     const imageBuffer = fs.readFileSync(imagePath);

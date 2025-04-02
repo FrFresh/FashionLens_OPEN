@@ -4,18 +4,27 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Upload, Image as ImageIcon, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-interface StyleAnalysis {
+interface ClassicStyleAnalysis {
   dominantColors: string[];
   styleCategories: string[];
   recommendations: any[];
+}
+
+interface FormattedStyleAnalysis {
+  colorPalette: string[];
+  fit: string;
+  aesthetic: string;
 }
 
 export default function StyleAnalysis() {
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [analysisResult, setAnalysisResult] = useState<StyleAnalysis | null>(null);
+  const [classicAnalysisResult, setClassicAnalysisResult] = useState<ClassicStyleAnalysis | null>(null);
+  const [formattedAnalysisResult, setFormattedAnalysisResult] = useState<FormattedStyleAnalysis | null>(null);
+  const [analysisMode, setAnalysisMode] = useState<"classic" | "formatted">("formatted"); // Default to new format
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
 
@@ -55,12 +64,21 @@ export default function StyleAnalysis() {
 
     setIsAnalyzing(true);
     setError(null);
+    setClassicAnalysisResult(null);
+    setFormattedAnalysisResult(null);
+    
     const formData = new FormData();
     formData.append('image', selectedImage);
 
     try {
-      console.log("Sending image for analysis...");
-      const response = await fetch('/api/style-analysis', {
+      console.log(`Sending image for ${analysisMode} style analysis...`);
+      
+      // Use different endpoints based on analysis mode
+      const endpoint = analysisMode === 'formatted' 
+        ? '/api/style-analysis/formatted' 
+        : '/api/style-analysis';
+      
+      const response = await fetch(endpoint, {
         method: 'POST',
         body: formData,
       });
@@ -68,15 +86,22 @@ export default function StyleAnalysis() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || 'Failed to analyze style');
-      }
-
-      if (!data.success) {
-        throw new Error(data.message || 'Analysis failed');
+        throw new Error((data.message || data.fit || 'Failed to analyze style'));
       }
 
       console.log("Analysis result:", data);
-      setAnalysisResult(data.analysis);
+      
+      // Store results in the appropriate state based on mode
+      if (analysisMode === 'formatted') {
+        setFormattedAnalysisResult(data);
+      } else {
+        // For classic mode, the API returns a wrapper with success property
+        if (!data.success) {
+          throw new Error(data.message || 'Analysis failed');
+        }
+        setClassicAnalysisResult(data.analysis);
+      }
+      
       toast({
         title: "Analysis Complete",
         description: "Your style has been analyzed successfully!"
@@ -104,9 +129,21 @@ export default function StyleAnalysis() {
               <div className="text-center">
                 <h2 className="text-xl font-semibold mb-2">Upload Your Style Image</h2>
                 <p className="text-muted-foreground mb-4">
-                  Upload a photo of your outfit or style inspiration to get personalized recommendations
+                  Upload a photo of your outfit or style inspiration to get personalized analysis
                 </p>
               </div>
+
+              {/* Analysis Mode Selection */}
+              <Tabs 
+                value={analysisMode} 
+                onValueChange={(value) => setAnalysisMode(value as "classic" | "formatted")}
+                className="w-full"
+              >
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="formatted">Structured Analysis</TabsTrigger>
+                  <TabsTrigger value="classic">Detailed Analysis</TabsTrigger>
+                </TabsList>
+              </Tabs>
 
               <div className="border-2 border-dashed rounded-lg p-8 text-center">
                 {previewUrl ? (
@@ -123,7 +160,8 @@ export default function StyleAnalysis() {
                       onClick={() => {
                         setSelectedImage(null);
                         setPreviewUrl(null);
-                        setAnalysisResult(null);
+                        setClassicAnalysisResult(null);
+                        setFormattedAnalysisResult(null);
                         setError(null);
                       }}
                     >
@@ -175,14 +213,55 @@ export default function StyleAnalysis() {
                     Analyzing...
                   </>
                 ) : (
-                  "Analyze My Style"
+                  `Analyze My Style (${analysisMode === 'formatted' ? 'Structured' : 'Detailed'})`
                 )}
               </Button>
             </div>
           </CardContent>
         </Card>
 
-        {analysisResult && (
+        {/* Display results based on analysis mode */}
+        {formattedAnalysisResult && analysisMode === 'formatted' && (
+          <Card>
+            <CardContent className="p-6">
+              <h2 className="text-xl font-semibold mb-4">Style Analysis Results</h2>
+
+              <div className="space-y-8">
+                <div>
+                  <h3 className="font-medium mb-3">Color Palette</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {formattedAnalysisResult.colorPalette.map((color: string, index: number) => (
+                      <div key={index} className="flex flex-col items-center">
+                        <div
+                          className="w-10 h-10 rounded-full border"
+                          style={{ backgroundColor: color.toLowerCase() }}
+                          title={color}
+                        />
+                        <span className="text-xs mt-1">{color}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="font-medium mb-2">Fit Description</h3>
+                  <div className="bg-muted p-3 rounded">
+                    <p>{formattedAnalysisResult.fit}</p>
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="font-medium mb-2">Style Aesthetic</h3>
+                  <div className="bg-muted p-3 rounded">
+                    <p>{formattedAnalysisResult.aesthetic}</p>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {classicAnalysisResult && analysisMode === 'classic' && (
           <Card>
             <CardContent className="p-6">
               <h2 className="text-xl font-semibold mb-4">Style Analysis Results</h2>
@@ -191,7 +270,7 @@ export default function StyleAnalysis() {
                 <div>
                   <h3 className="font-medium mb-2">Dominant Colors</h3>
                   <div className="flex gap-2">
-                    {analysisResult.dominantColors.map((color, index) => (
+                    {classicAnalysisResult.dominantColors.map((color: string, index: number) => (
                       <div
                         key={index}
                         className="w-8 h-8 rounded-full border"
@@ -205,7 +284,7 @@ export default function StyleAnalysis() {
                 <div>
                   <h3 className="font-medium mb-2">Style Categories</h3>
                   <div className="flex flex-wrap gap-2">
-                    {analysisResult.styleCategories.map((category, index) => (
+                    {classicAnalysisResult.styleCategories.map((category: string, index: number) => (
                       <span
                         key={index}
                         className="px-3 py-1 bg-secondary rounded-full text-sm"
@@ -219,7 +298,7 @@ export default function StyleAnalysis() {
                 <div>
                   <h3 className="font-medium mb-4">Recommended Items</h3>
                   <div className="grid gap-4">
-                    {analysisResult.recommendations.map((product, index) => (
+                    {classicAnalysisResult.recommendations.map((product: any, index: number) => (
                       <Card key={index}>
                         <CardContent className="p-4">
                           <div className="flex gap-4">
