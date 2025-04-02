@@ -135,10 +135,36 @@ export function registerRoutes(app: Express): Server {
       }
       
       // Parse the JSON strings in the items field
-      const parsedOutfits = outfitResults.map(outfit => ({
-        ...outfit,
-        items: JSON.parse(outfit.items as string)
-      }));
+      const parsedOutfits = outfitResults.map(outfit => {
+        try {
+          // Handle different formats of items data
+          let parsedItems;
+          const itemsStr = outfit.items as string;
+          
+          // Check if it's a simple array of IDs or a complex array of objects
+          if (itemsStr.startsWith('[{"id"') || itemsStr.includes('"name"')) {
+            // It's our newer format with full item objects
+            parsedItems = JSON.parse(itemsStr);
+          } else {
+            // It's our older format with just product IDs
+            const productIds = JSON.parse(itemsStr);
+            // For older format, we'll return the IDs for now and enhance this later
+            parsedItems = Array.isArray(productIds) ? productIds : [productIds];
+          }
+          
+          return {
+            ...outfit,
+            items: parsedItems
+          };
+        } catch (error) {
+          console.error(`Error parsing items for outfit ${outfit.id}:`, error, outfit.items);
+          // Return the outfit with empty items array rather than failing completely
+          return {
+            ...outfit,
+            items: []
+          };
+        }
+      });
       
       res.json(parsedOutfits);
     } catch (error) {
