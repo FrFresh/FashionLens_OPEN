@@ -1,8 +1,8 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "@db";
-import { products } from "@db/schema";
-import { like, or } from "drizzle-orm";
+import { products, outfits } from "@db/schema";
+import { like, or, eq, and } from "drizzle-orm";
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
@@ -52,9 +52,9 @@ export function registerRoutes(app: Express): Server {
       uploadedFilePath = req.file.path;
       console.log("Processing image:", uploadedFilePath);
 
-      // Check if OpenAI API key is available
-      if (!process.env.OPENAI_API_KEY) {
-        throw new Error("OpenAI API key is not configured");
+      // Check if OpenAI or XAI API key is available
+      if (!process.env.XAI_API_KEY && !process.env.OPENAI_API_KEY) {
+        throw new Error("Neither XAI nor OpenAI API key is configured");
       }
 
       // Analyze the style
@@ -96,6 +96,57 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error("Error fetching products:", error);
       res.json({ success: false, products: [] });
+    }
+  });
+
+  // Get outfit recommendations
+  app.get("/api/outfits", async (req, res) => {
+    try {
+      const { gender, style, occasion, season } = req.query;
+      
+      // Build a conditions array for filtering
+      const conditions = [];
+      
+      if (gender && gender !== 'all') {
+        conditions.push(eq(outfits.gender, gender as string));
+      }
+      
+      if (style) {
+        conditions.push(eq(outfits.style, style as string));
+      }
+      
+      if (occasion) {
+        conditions.push(eq(outfits.occasion, occasion as string));
+      }
+      
+      if (season) {
+        conditions.push(eq(outfits.season, season as string));
+      }
+      
+      // Execute query with conditions if any
+      let outfitResults;
+      if (conditions.length > 0) {
+        outfitResults = await db
+          .select()
+          .from(outfits)
+          .where(conditions.length === 1 ? conditions[0] : and(...conditions));
+      } else {
+        outfitResults = await db.select().from(outfits);
+      }
+      
+      // Parse the JSON strings in the items field
+      const parsedOutfits = outfitResults.map(outfit => ({
+        ...outfit,
+        items: JSON.parse(outfit.items as string)
+      }));
+      
+      res.json(parsedOutfits);
+    } catch (error) {
+      console.error("Error fetching outfit recommendations:", error);
+      res.status(500).json({ 
+        error: "Failed to fetch outfit recommendations",
+        details: process.env.NODE_ENV === 'development' ? error : undefined
+      });
     }
   });
 

@@ -1,5 +1,5 @@
 import { db } from "./index.js";
-import { products } from "./schema.js";
+import { products, outfits } from "./schema.js";
 
 async function seed() {
   try {
@@ -88,6 +88,76 @@ async function seed() {
     ]);
 
     console.log('Products seeded successfully');
+
+    // Insert outfit recommendations
+    await db.insert(outfits).values([
+      {
+        name: "Casual Weekend Look",
+        description: "Perfect for a relaxed weekend outing or casual meet-ups with friends",
+        style: "casual",
+        occasion: "weekend",
+        season: "spring",
+        gender: "unisex",
+        items: JSON.stringify([
+          {
+            id: 1,
+            name: "Classic White T-Shirt",
+            brand: "Uniqlo",
+            price: "19.90",
+            imageUrl: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab"
+          },
+          {
+            id: 2,
+            name: "Slim Fit Dark Jeans",
+            brand: "Levi's",
+            price: "98.00",
+            imageUrl: "https://images.unsplash.com/photo-1542272604-787c3835535d"
+          },
+          {
+            id: 5,
+            name: "Minimalist Leather Sneakers",
+            brand: "Common Projects",
+            price: "399.00",
+            imageUrl: "https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77"
+          }
+        ]),
+        imageUrl: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f"
+      },
+      {
+        name: "Business Casual Ensemble",
+        description: "Sophisticated yet comfortable outfit perfect for the modern workplace",
+        style: "business-casual",
+        occasion: "work",
+        season: "fall",
+        gender: "unisex",
+        items: JSON.stringify([
+          {
+            id: 3,
+            name: "Premium Wool Sweater",
+            brand: "COS",
+            price: "89.00",
+            imageUrl: "https://images.unsplash.com/photo-1578587018452-892bacefd3f2"
+          },
+          {
+            id: 4,
+            name: "Tailored Wool Blend Trousers",
+            brand: "Arket",
+            price: "119.00",
+            imageUrl: "https://images.unsplash.com/photo-1594938298603-c8148c4dae35"
+          },
+          {
+            id: 5,
+            name: "Minimalist Leather Sneakers",
+            brand: "Common Projects",
+            price: "399.00",
+            imageUrl: "https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77"
+          }
+        ]),
+        imageUrl: "https://images.unsplash.com/photo-1639747280929-e84ef392c69a"
+      }
+    ]);
+
+    console.log('Outfits seeded successfully');
   } catch (error) {
     console.error('Error seeding database:', error);
     throw error;

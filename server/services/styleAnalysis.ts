@@ -4,7 +4,11 @@ import { products } from "@db/schema";
 import { like, or } from "drizzle-orm";
 import * as fs from 'fs';
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+// Use xAI's Grok-2-vision model
+const openai = new OpenAI({ 
+  baseURL: "https://api.x.ai/v1", 
+  apiKey: process.env.XAI_API_KEY || process.env.OPENAI_API_KEY 
+});
 
 interface StyleAnalysisResult {
   dominantColors: string[];
@@ -16,8 +20,10 @@ export async function analyzeStyle(imagePath: string): Promise<StyleAnalysisResu
   try {
     const imageBuffer = fs.readFileSync(imagePath);
 
+    console.log("Using xAI's Grok vision model for style analysis");
+    
     const response = await openai.chat.completions.create({
-      model: "gpt-4-vision-preview",
+      model: "grok-2-vision-1212",
       messages: [
         {
           role: "system",

@@ -5,16 +5,20 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis } from "recharts";
 import OutfitRecommendations from "@/components/OutfitRecommendations";
 import { Link } from "wouter";
+import { SelectProduct } from "@db/schema";
 
 const getApiUrl = (path: string) => {
   return `/api${path}`;
 };
 
 export default function Home() {
-  const { data: products = [] } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ["/products"],
     queryFn: () => fetch(getApiUrl('/products')).then(res => res.json()),
   });
+
+  // Access products array properly from API response
+  const products = data?.products || [];
 
   return (
     <div className="pt-16">
@@ -34,11 +38,21 @@ export default function Home() {
         <Card>
           <CardContent className="p-6">
             <h2 className="text-2xl font-semibold mb-4">Featured Products</h2>
-            <div className="grid gap-4">
-              {products?.slice(0, 3).map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </div>
+            {isLoading ? (
+              <div className="grid gap-4 animate-pulse">
+                <div className="h-24 bg-muted rounded-md"></div>
+                <div className="h-24 bg-muted rounded-md"></div>
+                <div className="h-24 bg-muted rounded-md"></div>
+              </div>
+            ) : error ? (
+              <p className="text-destructive">Error loading products</p>
+            ) : (
+              <div className="grid gap-4">
+                {products.slice(0, 3).map((product: SelectProduct) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
 
