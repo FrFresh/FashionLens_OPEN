@@ -60,6 +60,33 @@ export default function Home() {
               </Button>
             </div>
             
+            {/* Fashion inspiration grid */}
+            <div className="max-w-3xl mx-auto mt-12">
+              <div className="grid grid-cols-3 gap-4">
+                <div className="aspect-square rounded-lg overflow-hidden">
+                  <img 
+                    src="/uploads/fashion/urban-navy-jacket.jpg" 
+                    alt="Urban Style"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="aspect-square rounded-lg overflow-hidden">
+                  <img 
+                    src="/uploads/fashion/pink-statement-shirt.jpg" 
+                    alt="Statement Style"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="aspect-square rounded-lg overflow-hidden">
+                  <img 
+                    src="/uploads/fashion/window-view-style.jpg" 
+                    alt="Modern Style"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              </div>
+            </div>
+            
             {/* Award badge */}
             <div className="inline-block mx-auto my-6">
               <div className="flex flex-col items-center">
@@ -114,12 +141,9 @@ export default function Home() {
             <div className="relative">
               <div className="relative z-10 shadow-xl rounded-xl overflow-hidden">
                 <img 
-                  src="/uploads/phone-mockup.png" 
-                  alt="App Preview" 
-                  className="w-full"
-                  onError={(e) => {
-                    e.currentTarget.src = "https://placehold.co/600x800/e2e8f0/64748b?text=TrendLens+App";
-                  }}
+                  src="/uploads/fashion/winter-couple.jpg" 
+                  alt="Fashion Style Preview" 
+                  className="w-full object-cover h-[600px]"
                 />
               </div>
               
@@ -137,12 +161,9 @@ export default function Home() {
             <div className="order-2 md:order-1 relative">
               <div className="relative z-10 shadow-xl rounded-xl overflow-hidden">
                 <img 
-                  src="/uploads/fashion-analysis.png" 
+                  src="/uploads/fashion/geometric-wall-style.jpg" 
                   alt="Style Analysis Preview"
-                  className="w-full" 
-                  onError={(e) => {
-                    e.currentTarget.src = "https://placehold.co/600x800/e2e8f0/64748b?text=Style+Analysis";
-                  }}
+                  className="w-full object-cover h-[600px]"
                 />
               </div>
               
@@ -188,8 +209,12 @@ export default function Home() {
             <Card className="border-none shadow-lg">
               <CardContent className="p-8">
                 <div className="flex flex-col h-full">
-                  <div className="mb-6 p-3 bg-primary/10 rounded-full w-fit">
-                    <Camera className="h-6 w-6 text-primary" />
+                  <div className="h-48 w-full mb-6 rounded-xl overflow-hidden">
+                    <img 
+                      src="/uploads/fashion/street-style-blue-jacket.jpg"
+                      alt="Style Analysis"
+                      className="w-full h-full object-cover"
+                    />
                   </div>
                   
                   <h3 className="text-xl font-semibold mb-3">Style Analysis</h3>
@@ -209,8 +234,12 @@ export default function Home() {
             <Card className="border-none shadow-lg">
               <CardContent className="p-8">
                 <div className="flex flex-col h-full">
-                  <div className="mb-6 p-3 bg-primary/10 rounded-full w-fit">
-                    <Smartphone className="h-6 w-6 text-primary" />
+                  <div className="h-48 w-full mb-6 rounded-xl overflow-hidden">
+                    <img 
+                      src="/uploads/fashion/casual-green-cap.jpg"
+                      alt="Outfit Recommendations"
+                      className="w-full h-full object-cover"
+                    />
                   </div>
                   
                   <h3 className="text-xl font-semibold mb-3">AI Outfit Recommendations</h3>
@@ -229,8 +258,12 @@ export default function Home() {
             <Card className="border-none shadow-lg">
               <CardContent className="p-8">
                 <div className="flex flex-col h-full">
-                  <div className="mb-6 p-3 bg-primary/10 rounded-full w-fit">
-                    <ArrowRightCircle className="h-6 w-6 text-primary" />
+                  <div className="h-48 w-full mb-6 rounded-xl overflow-hidden">
+                    <img 
+                      src="/uploads/fashion/denim-sunglasses-style.jpg"
+                      alt="Price Tracking"
+                      className="w-full h-full object-cover"
+                    />
                   </div>
                   
                   <h3 className="text-xl font-semibold mb-3">Price Tracking</h3>
