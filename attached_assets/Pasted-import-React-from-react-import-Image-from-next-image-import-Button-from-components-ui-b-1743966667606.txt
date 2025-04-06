@@ -1,0 +1,85 @@
+import React from 'react';
+import Image from 'next/image';
+import { Button } from '@/components/ui/button';
+
+const Hero = () => {
+  return (
+    <section className="relative overflow-hidden py-16 md:py-24">
+      <div className="container">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+          <div className="z-10">
+            <h1 className="text-5xl md:text-7xl font-serif mb-6">
+              Seeing the Unseen
+            </h1>
+            <h2 className="text-xl md:text-2xl mb-4 font-medium">
+              Visual Intelligence: AI-Powered Visual Search
+            </h2>
+            <p className="text-gray-700 mb-8 max-w-lg">
+              Search what you see, uncovering hidden narratives and context. Discover the stories visually and interact seamlessly with images.
+            </p>
+            <div className="mb-10">
+              <a href="https://apps.apple.com/us/app/chance-visual-intelligence/id6695741291" target="_blank" rel="noreferrer">
+                <Image
+                  src="/images/app-store-badge.png"
+                  alt="Download on App Store"
+                  width={136}
+                  height={46}
+                  className="h-auto"
+                />
+              </a>
+            </div>
+            <p className="text-sm text-gray-600 italic">
+              See the World, Understand It Naturally.
+            </p>
+          </div>
+          <div className="hero-image-grid relative lg:h-[600px]">
+            <Image
+              src="/images/hero-bg-1.jpeg"
+              alt="Visual Intelligence"
+              width={200}
+              height={150}
+              className="hero-image rounded-lg shadow-lg absolute top-10 left-0 md:left-10 w-[180px] h-[120px] z-20"
+            />
+            <Image
+              src="/images/hero-bg-2.jpeg"
+              alt="AI-Powered Search"
+              width={250}
+              height={180}
+              className="hero-image rounded-lg shadow-lg absolute top-40 right-0 md:right-20 w-[220px] h-[150px] z-10"
+            />
+            <Image
+              src="/images/hero-bg-3.jpeg"
+              alt="Visual Intelligence"
+              width={180}
+              height={130}
+              className="hero-image rounded-lg shadow-lg absolute top-[280px] left-10 md:left-40 w-[160px] h-[110px] z-30"
+            />
+            <Image
+              src="/images/hero-bg-4.jpeg"
+              alt="Beach Scene"
+              width={220}
+              height={160}
+              className="hero-image rounded-lg shadow-lg absolute top-[350px] right-10 md:right-40 w-[200px] h-[140px] z-10"
+            />
+            <Image
+              src="/images/hero-bg-5.png"
+              alt="Museum"
+              width={170}
+              height={120}
+              className="hero-image rounded-lg shadow-lg absolute top-[180px] left-[50%] transform -translate-x-1/2 w-[150px] h-[100px] z-20"
+            />
+            <Image
+              src="/images/hero-bg-6.webp"
+              alt="Zen Garden"
+              width={190}
+              height={140}
+              className="hero-image rounded-lg shadow-lg absolute top-[450px] left-[30%] w-[170px] h-[120px] z-30"
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export default Hero;

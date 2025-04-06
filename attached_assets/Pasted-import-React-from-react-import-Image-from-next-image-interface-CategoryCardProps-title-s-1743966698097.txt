@@ -1,0 +1,101 @@
+import React from 'react';
+import Image from 'next/image';
+
+interface CategoryCardProps {
+  title: string;
+  description: string;
+  imageSrc: string;
+  imageAlt: string;
+}
+
+const CategoryCard: React.FC<CategoryCardProps> = ({ title, description, imageSrc, imageAlt }) => {
+  return (
+    <div className="flex flex-col items-center">
+      <div className="mb-6">
+        <Image
+          src={imageSrc}
+          alt={imageAlt}
+          width={300}
+          height={300}
+          className="rounded-md shadow-md"
+        />
+      </div>
+      <h3 className="text-xl font-serif mb-2">{title}</h3>
+      <p className="text-gray-600 text-center text-sm">{description}</p>
+    </div>
+  );
+};
+
+const Categories: React.FC = () => {
+  return (
+    <section className="py-20 bg-gray-50">
+      <div className="container">
+        <h2 className="text-4xl font-serif text-center mb-16">Experience the World Through Our Visual Intelligence</h2>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10 md:gap-16">
+          <CategoryCard
+            title="Art and Visual Masterpieces"
+            description="Delve into captivating art and stunning photography."
+            imageSrc="/images/category-art.png"
+            imageAlt="Art and Visual Masterpieces"
+          />
+          
+          <CategoryCard
+            title="Product and Fashion Design"
+            description="Explore cutting-edge fashion and product designs."
+            imageSrc="/images/category-product.png"
+            imageAlt="Product and Fashion Design"
+          />
+          
+          <CategoryCard
+            title="Landmarks and Attractions"
+            description="Discover famous landmarks, architecture and travel spots."
+            imageSrc="/images/category-landmarks.png"
+            imageAlt="Landmarks and Attractions"
+          />
+          
+          <CategoryCard
+            title="Plants and Flowers"
+            description="Identify various plants and flowers with precision."
+            imageSrc="/images/category-plants.png"
+            imageAlt="Plants and Flowers"
+          />
+          
+          <CategoryCard
+            title="Pets and Animals"
+            description="Identify pets and wild animals while understanding your pet's emotions."
+            imageSrc="/images/category-pets.png"
+            imageAlt="Pets and Animals"
+          />
+          
+          <CategoryCard
+            title="Food and Nutrition"
+            description="Identify food items and their calorie content."
+            imageSrc="/images/category-food.png"
+            imageAlt="Food and Nutrition"
+          />
+        </div>
+        
+        <div className="mt-20 text-center">
+          <blockquote className="italic text-xl text-gray-600 mb-12">
+            "Try to make the kind of art and things that will inspire others to make art and things."
+          </blockquote>
+          
+          <div>
+            <p className="font-medium text-lg mb-4">Join our community.</p>
+            <a 
+              href="https://discord.gg/HwdyAZnCkj" 
+              target="_blank" 
+              rel="noreferrer"
+              className="inline-block px-8 py-3 bg-blue-600 text-white rounded-md transition-colors hover:bg-blue-700"
+            >
+              Discord
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export default Categories;

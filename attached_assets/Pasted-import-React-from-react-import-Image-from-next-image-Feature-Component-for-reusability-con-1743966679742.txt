@@ -1,0 +1,102 @@
+import React from 'react';
+import Image from 'next/image';
+
+// Feature Component for reusability
+const FeatureSection = ({ 
+  title, 
+  description, 
+  imageSrc, 
+  imageAlt, 
+  backgroundColor, 
+  textColor = 'white', 
+  imageRight = false 
+}) => {
+  return (
+    <div className={`py-16 md:py-24 ${backgroundColor}`} style={{ color: textColor }}>
+      <div className="container">
+        <div className={`grid grid-cols-1 md:grid-cols-2 gap-12 items-center ${imageRight ? 'md:flex-row-reverse' : ''}`}>
+          <div className={`order-2 ${imageRight ? 'md:order-1' : 'md:order-2'}`}>
+            <Image 
+              src={imageSrc}
+              alt={imageAlt}
+              width={600}
+              height={400}
+              className="rounded-md shadow-lg mx-auto"
+            />
+          </div>
+          <div className={`order-1 ${imageRight ? 'md:order-2' : 'md:order-1'}`}>
+            <h3 className="text-3xl md:text-4xl font-serif mb-6">{title}</h3>
+            <p className="text-lg mb-4">{description}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const Features = () => {
+  return (
+    <>
+      {/* Feature 1: Search by Seeing */}
+      <div className="py-16 bg-white">
+        <div className="container">
+          <h2 className="text-3xl md:text-4xl font-serif mb-8 text-center">See it, Know it.</h2>
+          <div className="max-w-3xl mx-auto mb-16">
+            <h3 className="text-2xl font-serif mb-4 text-center">What if seeing truly meant understanding?</h3>
+            <p className="text-gray-700 mb-6">
+              We bridge the gap between curiosity and knowledge, empowering you to uncover the stories, meaning, 
+              and cultural context behind everything you see.
+            </p>
+            <p className="text-gray-700">
+              We believe understanding the world should be effortless — a natural extension of your curiosity. 
+              With Chance AI, visual discovery becomes intuitive, human, and deeply meaningful — just as it's meant to be.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Feature 2: Search by Seeing */}
+      <FeatureSection 
+        title="Search by Seeing"
+        description="If you can see it, you can search it. Ever imagined speaking directly to an image? With Chance AI, you can interact with recognized objects to access information, news, and stories."
+        imageSrc="/images/search-by-seeing.jpeg"
+        imageAlt="Search by Seeing"
+        backgroundColor="bg-green-section"
+        imageRight={false}
+      />
+
+      {/* Feature 3: Chat with Image */}
+      <FeatureSection 
+        title="Engage and Explore"
+        description="Conversations with Images. Connect with experts who know them best and effortlessly explore a world of knowledge."
+        imageSrc="/images/chat-with-image.png"
+        imageAlt="Chat with Image"
+        backgroundColor="bg-white"
+        textColor="black"
+        imageRight={true}
+      />
+
+      {/* Feature 4: AI Curated News */}
+      <FeatureSection 
+        title="Discover Fresh Insights"
+        description="Stay Informed without Algorithms. Keep yourself updated with curated news, including exhibitions, local events, intriguing book insights, and stories behind images—all collected by AI technology."
+        imageSrc="/images/ai-curated-news.png"
+        imageAlt="AI Curated News"
+        backgroundColor="blue-section"
+        imageRight={false}
+      />
+
+      {/* Feature 5: Inclusive Design */}
+      <FeatureSection 
+        title="Inclusive Design for All"
+        description="Immersive Audio Experience. Enjoy seamless accessibility with Chance. Our inclusive design features audio and voice support, powered by AI technology, to provide an emotional and immersive experience for everyone."
+        imageSrc="/images/ai-audio-experience.png"
+        imageAlt="Inclusive Design"
+        backgroundColor="red-section"
+        imageRight={true}
+      />
+    </>
+  );
+};
+
+export default Features;
