@@ -5,6 +5,19 @@ import { like, or } from "drizzle-orm";
 import * as fs from 'fs';
 import * as path from 'path';
 
+// Define types for style analysis
+interface StyleAnalysisResult {
+  dominantColors: string[];
+  styleCategories: string[];
+  recommendations: any[];
+}
+
+interface StyleAnalysisFormatted {
+  colorPalette: string[];
+  fit: string;
+  aesthetic: string;
+}
+
 // Track the last uploaded image path for debugging
 let lastUploadedImagePath: string | null = null;
 
@@ -19,7 +32,8 @@ if (process.env.OPENAI_API_KEY) {
   openaiClient = new OpenAI({ 
     apiKey: process.env.OPENAI_API_KEY 
   });
-  visionModel = "gpt-4-vision-preview";
+  // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
+  visionModel = "gpt-4o";  
   isOpenAI = true;
 } else if (process.env.XAI_API_KEY) {
   console.log("Using xAI's Grok vision models for analysis");
@@ -55,20 +69,18 @@ export async function analyzeLastUploadedImage(): Promise<StyleAnalysisFormatted
   }
   
   console.log(`Analyzing last uploaded image: ${lastUploadedImagePath}`);
-  return await analyzeStyleFormatted(lastUploadedImagePath);
-}
-
-interface StyleAnalysisResult {
-  dominantColors: string[];
-  styleCategories: string[];
-  recommendations: any[];
-}
-
-// New format requested by user
-interface StyleAnalysisFormatted {
-  colorPalette: string[];
-  fit: string;
-  aesthetic: string;
+  
+  try {
+    // Use the existing analyzeStyleFormatted function
+    return await analyzeStyleFormatted(lastUploadedImagePath);
+  } catch (error) {
+    console.error("Error analyzing last uploaded image:", error);
+    return {
+      colorPalette: [],
+      fit: "Error analyzing image",
+      aesthetic: "Error analyzing image"
+    };
+  }
 }
 
 export async function analyzeStyleFormatted(imagePath: string): Promise<StyleAnalysisFormatted> {
