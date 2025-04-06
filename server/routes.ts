@@ -72,7 +72,8 @@ export function registerRoutes(app: Express): Server {
       res.json({
         success: true,
         message: "Style analysis completed successfully",
-        analysis
+        analysis,
+        detailedAnalysis: analysis.detailedAnalysis || null
       });
 
     } catch (error: any) {

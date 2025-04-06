@@ -10,6 +10,7 @@ interface StyleAnalysisResult {
   dominantColors: string[];
   styleCategories: string[];
   recommendations: any[];
+  detailedAnalysis?: string; // Added to store the full text analysis
 }
 
 interface StyleAnalysisFormatted {
@@ -172,34 +173,29 @@ export async function analyzeStyle(imagePath: string): Promise<StyleAnalysisResu
       messages: [
         {
           role: "system",
-          content: `You are a fashion expert specializing in personal style analysis. 
-          Analyze outfits with specific attention to:
-          1. Color palette and combinations
-          2. Specific clothing types and their distinctive features
-          3. Fit and silhouette
-          4. Overall style direction and aesthetic
-          Provide factual, detailed observations that can be used for matching similar items.`
+          content: `You are a senior fashion buyer and stylist with 15+ years of experience at luxury retailers. 
+          You have an exceptional eye for detail and can articulate style nuances with precision and elegance.
+          Your analysis should be sophisticated, insightful, and convey expertise in fashion terminology.
+          Write as if you're providing a professional consultation to a high-end client.`
         },
         {
           role: "user",
           content: [
             {
               type: "text",
-              text: `Analyze this outfit and provide the following details:
+              text: `Analyze this outfit and provide a detailed style assessment in elegant, professional prose.
+              
+Structure your response in four distinct paragraphs (no headings, bullet points, or markdown):
 
-1. Identify 3-4 dominant colors in the outfit (use standard color names)
-2. List 2-3 specific style categories that best describe this look (e.g., minimalist streetwear, modern workwear, etc.)
+1. COLOR PALETTE: Describe the dominant colors, their interplay, seasonal qualities, and how they complement each other. Mention undertones, contrast levels, and color theory principles at work.
 
-Format your response exactly like this:
+2. CLOTHING COMPOSITION: Detail the specific garments, their cuts, distinctive features, fabric textures, and any notable design elements. Identify signature details that elevate the look.
 
-COLORS:
-- [color 1]
-- [color 2]
-- [color 3]
+3. FIT AND SILHOUETTE: Analyze how the pieces drape and shape the figure, the proportions created, the overall silhouette, and whether the fit is tailored, relaxed, oversized, etc.
 
-STYLE CATEGORIES:
-- [category 1]
-- [category 2]`
+4. STYLE DIRECTION: Categorize the overall aesthetic within established fashion vocabularies (e.g., minimalist, bohemian luxe, elevated casual, etc.). Reference relevant style movements or designer influences without naming specific brands.
+
+IMPORTANT: Your response should be in plain text paragraphs only - no headings, bullet points, or structural elements. Write in sophisticated prose as a fashion expert would speak to a client.`
             },
             {
               type: "image_url",
@@ -210,7 +206,7 @@ STYLE CATEGORIES:
           ]
         }
       ],
-      max_tokens: isOpenAI ? 1000 : 500
+      max_tokens: isOpenAI ? 1500 : 800
     });
 
     const analysis = response.choices[0].message.content;
@@ -218,39 +214,62 @@ STYLE CATEGORIES:
       throw new Error("Failed to analyze image");
     }
 
-    console.log("Raw AI response:", analysis); // Add logging for debugging
+    console.log("Raw AI response:", analysis);
 
-    // Parse colors section with better error handling
+    // Extract color information from the first paragraph
     let dominantColors: string[] = [];
     let styleCategories: string[] = [];
 
     try {
-      const colorSection = analysis.match(/COLORS:\n([\s\S]*?)(?=\n\nSTYLE|$)/i);
-      if (colorSection && colorSection[1]) {
-        dominantColors = colorSection[1]
-          .split('\n')
-          .map(line => line.replace(/^-\s*/, '').trim())
-          .filter(Boolean)
-          .map(color => color.toLowerCase());
+      // Extract color names from the first paragraph using common color names
+      const colorNames = [
+        'red', 'blue', 'green', 'yellow', 'orange', 'purple', 'pink', 'brown', 'gray', 'grey', 'black', 'white',
+        'navy', 'teal', 'olive', 'maroon', 'beige', 'ivory', 'burgundy', 'coral', 'mint', 'lavender', 'plum',
+        'turquoise', 'indigo', 'magenta', 'charcoal', 'khaki', 'mauve', 'ochre', 'jade', 'salmon', 'tan', 'crimson'
+      ];
+      
+      // Extract all color names from the analysis
+      const colorRegex = new RegExp(`\\b(${colorNames.join('|')})\\b`, 'gi');
+      const colorMatches = analysis.match(colorRegex);
+      
+      if (colorMatches) {
+        // Get unique colors and take up to 4 - using Array.filter for uniqueness
+        const lowerCaseColors = colorMatches.map(c => c.toLowerCase());
+        dominantColors = lowerCaseColors.filter((color, index) => 
+          lowerCaseColors.indexOf(color) === index
+        ).slice(0, 4);
       }
-
-      const categorySection = analysis.match(/STYLE CATEGORIES:\n([\s\S]*?)$/i);
-      if (categorySection && categorySection[1]) {
-        styleCategories = categorySection[1]
-          .split('\n')
-          .map(line => line.replace(/^-\s*/, '').trim())
-          .filter(Boolean)
-          .map(category => category.toLowerCase());
+      
+      // Extract style categories from the last paragraph
+      const styleTerms = [
+        'minimalist', 'casual', 'formal', 'bohemian', 'streetwear', 'preppy', 'vintage',
+        'classic', 'edgy', 'sporty', 'chic', 'elegant', 'urban', 'romantic', 'avant-garde',
+        'athleisure', 'business', 'retro', 'grunge', 'punk', 'hipster', 'sophisticated',
+        'eclectic', 'boho', 'luxe', 'glam', 'workwear', 'contemporary', 'traditional'
+      ];
+      
+      const styleRegex = new RegExp(`\\b(${styleTerms.join('|')})\\b`, 'gi');
+      const styleMatches = analysis.match(styleRegex);
+      
+      if (styleMatches) {
+        // Get unique style terms and take up to 3 - using Array.filter for uniqueness
+        const lowerCaseStyles = styleMatches.map(s => s.toLowerCase());
+        styleCategories = lowerCaseStyles.filter((style, index) => 
+          lowerCaseStyles.indexOf(style) === index
+        ).slice(0, 3);
       }
     } catch (parseError) {
-      console.error("Error parsing AI response:", parseError);
+      console.error("Error extracting style information:", parseError);
       console.log("Raw AI response:", analysis);
-      throw new Error("Failed to parse style analysis results");
     }
 
-    // Validate we have at least some results
-    if (dominantColors.length === 0 && styleCategories.length === 0) {
-      throw new Error("Could not extract style information from the image");
+    // If we couldn't extract specific colors or styles, use fallbacks based on the analysis text
+    if (dominantColors.length === 0) {
+      dominantColors = ['neutral']; // Fallback if no colors detected
+    }
+
+    if (styleCategories.length === 0) {
+      styleCategories = ['contemporary']; // Fallback if no style categories detected
     }
 
     // Get recommendations based on both colors and style categories
@@ -259,7 +278,9 @@ STYLE CATEGORIES:
     return {
       dominantColors,
       styleCategories,
-      recommendations
+      recommendations,
+      // Add the full textual analysis
+      detailedAnalysis: analysis
     };
 
   } catch (error: any) {

@@ -10,6 +10,7 @@ interface ClassicStyleAnalysis {
   dominantColors: string[];
   styleCategories: string[];
   recommendations: any[];
+  detailedAnalysis?: string; // Added for the narrative style analysis
 }
 
 interface FormattedStyleAnalysis {
@@ -140,7 +141,14 @@ export default function StyleAnalysis() {
         if (!data.success) {
           throw new Error(data.message || 'Analysis failed');
         }
-        setClassicAnalysisResult(data.analysis);
+        
+        // Extract both the analysis object and the detailed narrative analysis
+        const analysisResult = {
+          ...data.analysis,
+          detailedAnalysis: data.detailedAnalysis || data.analysis.detailedAnalysis
+        };
+        
+        setClassicAnalysisResult(analysisResult);
       }
       
       toast({
@@ -318,16 +326,32 @@ export default function StyleAnalysis() {
               <h2 className="text-xl font-semibold mb-4">Style Analysis Results</h2>
 
               <div className="space-y-6">
+                {/* Narrative Style Analysis */}
+                {classicAnalysisResult.detailedAnalysis && (
+                  <div className="mb-8">
+                    <h3 className="font-medium mb-3">Professional Style Assessment</h3>
+                    <div className="prose prose-sm max-w-none">
+                      {classicAnalysisResult.detailedAnalysis.split('\n\n').map((paragraph, idx) => (
+                        <p key={idx} className="mb-4 text-justify leading-relaxed">
+                          {paragraph}
+                        </p>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div>
                   <h3 className="font-medium mb-2">Dominant Colors</h3>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     {classicAnalysisResult.dominantColors.map((color: string, index: number) => (
-                      <div
-                        key={index}
-                        className="w-8 h-8 rounded-full border"
-                        style={{ backgroundColor: color }}
-                        title={color}
-                      />
+                      <div key={index} className="flex flex-col items-center">
+                        <div
+                          className="w-10 h-10 rounded-full border"
+                          style={{ backgroundColor: color }}
+                          title={color}
+                        />
+                        <span className="text-xs mt-1">{color}</span>
+                      </div>
                     ))}
                   </div>
                 </div>
