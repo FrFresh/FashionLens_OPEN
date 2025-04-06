@@ -65,36 +65,39 @@ export default function Home() {
               <div className="grid grid-cols-3 gap-4">
                 <div className="aspect-square rounded-lg overflow-hidden">
                   <img 
-                    src="/uploads/fashion/urban-navy-jacket.jpg" 
+                    src="/uploads/fashion/4amycmu9zxg21.jpg" 
                     alt="Urban Style"
                     className="w-full h-full object-cover"
                   />
+                  <div className="text-center pt-2 text-sm">Urban Style</div>
                 </div>
                 <div className="aspect-square rounded-lg overflow-hidden">
                   <img 
-                    src="/uploads/fashion/pink-statement-shirt.jpg" 
+                    src="/uploads/fashion/cua3vw9cvgn21.jpg" 
                     alt="Statement Style"
                     className="w-full h-full object-cover"
                   />
+                  <div className="text-center pt-2 text-sm">Statement Style</div>
                 </div>
                 <div className="aspect-square rounded-lg overflow-hidden">
                   <img 
-                    src="/uploads/fashion/window-view-style.jpg" 
+                    src="/uploads/fashion/skejpips64re1.webp" 
                     alt="Modern Style"
                     className="w-full h-full object-cover"
                   />
+                  <div className="text-center pt-2 text-sm">Modern Style</div>
                 </div>
               </div>
             </div>
             
             {/* Award badge */}
-            <div className="inline-block mx-auto my-6">
+            <div className="inline-block mx-auto my-12">
               <div className="flex flex-col items-center">
-                <div className="text-xs uppercase tracking-widest text-muted-foreground">Product of the day</div>
+                <div className="text-xs uppercase tracking-widest text-muted-foreground mb-2">PRODUCT OF THE DAY</div>
                 <div className="text-2xl font-semibold">1st</div>
                 <div className="flex gap-1 text-yellow-400">
                   {[...Array(5)].map((_, i) => (
-                    <BadgeCheck key={i} size={16} />
+                    <div key={i} className="text-yellow-400">★</div>
                   ))}
                 </div>
               </div>
@@ -141,7 +144,7 @@ export default function Home() {
             <div className="relative">
               <div className="relative z-10 shadow-xl rounded-xl overflow-hidden">
                 <img 
-                  src="/uploads/fashion/winter-couple.jpg" 
+                  src="/uploads/fashion/k4ic7205zw651.jpg" 
                   alt="Fashion Style Preview" 
                   className="w-full object-cover h-[600px]"
                 />
@@ -161,7 +164,7 @@ export default function Home() {
             <div className="order-2 md:order-1 relative">
               <div className="relative z-10 shadow-xl rounded-xl overflow-hidden">
                 <img 
-                  src="/uploads/fashion/geometric-wall-style.jpg" 
+                  src="/uploads/fashion/4e904a14cfa386ffd5c63a024be76462.jpg" 
                   alt="Style Analysis Preview"
                   className="w-full object-cover h-[600px]"
                 />
@@ -211,7 +214,7 @@ export default function Home() {
                 <div className="flex flex-col h-full">
                   <div className="h-48 w-full mb-6 rounded-xl overflow-hidden">
                     <img 
-                      src="/uploads/fashion/street-style-blue-jacket.jpg"
+                      src="/uploads/fashion/https___i.etsystatic.com_9511646_r_il_81e47b_1749568149_il_fullxfull.1749568149_lo33.jpg"
                       alt="Style Analysis"
                       className="w-full h-full object-cover"
                     />
@@ -236,7 +239,7 @@ export default function Home() {
                 <div className="flex flex-col h-full">
                   <div className="h-48 w-full mb-6 rounded-xl overflow-hidden">
                     <img 
-                      src="/uploads/fashion/casual-green-cap.jpg"
+                      src="/uploads/fashion/clr3mwiog4u11.jpg"
                       alt="Outfit Recommendations"
                       className="w-full h-full object-cover"
                     />
@@ -260,7 +263,7 @@ export default function Home() {
                 <div className="flex flex-col h-full">
                   <div className="h-48 w-full mb-6 rounded-xl overflow-hidden">
                     <img 
-                      src="/uploads/fashion/denim-sunglasses-style.jpg"
+                      src="/uploads/fashion/cua3vw9cvgn21.jpg"
                       alt="Price Tracking"
                       className="w-full h-full object-cover"
                     />
