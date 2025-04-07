@@ -4,6 +4,7 @@ import { products } from "@db/schema";
 import { like, or } from "drizzle-orm";
 import * as fs from 'fs';
 import * as path from 'path';
+import { getFarfetchRecommendations, ProductRecommendation } from './farfetchApi';
 
 // Define types for style analysis
 interface StyleAnalysisResult {
@@ -293,6 +294,24 @@ async function getRecommendations(colors: string[], categories: string[]): Promi
   try {
     if (!colors.length && !categories.length) return [];
 
+    // First try to get recommendations from Farfetch API
+    try {
+      console.log("Attempting to fetch product recommendations from Farfetch API");
+      const farfetchRecommendations = await getFarfetchRecommendations(colors, categories);
+      
+      if (farfetchRecommendations.length > 0) {
+        console.log(`Found ${farfetchRecommendations.length} recommendations from Farfetch API`);
+        return farfetchRecommendations;
+      }
+      
+      console.log("No recommendations found from Farfetch API, falling back to local database");
+    } catch (farfetchError) {
+      console.error("Error with Farfetch API, falling back to local database:", farfetchError);
+    }
+
+    // Fallback to local database if Farfetch API fails or returns no results
+    console.log("Searching local database for product recommendations");
+    
     // Create conditions for both colors and categories
     const colorConditions = colors.map(color => like(products.colors, `%${color}%`));
     const categoryConditions = categories.flatMap(category => {
@@ -312,7 +331,7 @@ async function getRecommendations(colors: string[], categories: string[]): Promi
       .limit(3);
 
     // Format the recommendations
-    console.log("Found matching products:", matchingProducts);
+    console.log("Found matching products in local database:", matchingProducts);
     
     if (!Array.isArray(matchingProducts)) {
       console.error("Expected array of products, got:", typeof matchingProducts);
@@ -324,7 +343,10 @@ async function getRecommendations(colors: string[], categories: string[]): Promi
       name: product.name,
       brand: product.brand,
       price: product.price,
-      imageUrl: product.imageUrl
+      imageUrl: product.imageUrl,
+      description: product.description || "No description available",
+      tags: categories,
+      colors: colors
     }));
 
   } catch (error) {
