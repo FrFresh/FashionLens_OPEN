@@ -7,13 +7,9 @@ export default function NewHome() {
     <div className="min-h-screen bg-white">
       {/* Hero Section - Matching the reference design */}
       <section className="relative min-h-screen overflow-hidden pt-32 pb-24">
-        {/* Decorative elements */}
-        <div className="absolute top-20 left-0 w-20 h-40">
-          <img 
-            src="/uploads/fashion/4e904a14cfa386ffd5c63a024be76462.jpg" 
-            alt="Decorative element" 
-            className="w-full h-full object-cover grayscale opacity-60"
-          />
+        {/* Decorative elements using gradients instead of images */}
+        <div className="absolute top-20 left-0 w-20 h-40 rounded-md overflow-hidden">
+          <div className="w-full h-full bg-gradient-to-br from-gray-300 to-gray-400 opacity-60"></div>
         </div>
         
         <div className="absolute top-20 right-10 w-24 h-24 rounded-md overflow-hidden">
@@ -25,11 +21,7 @@ export default function NewHome() {
         </div>
         
         <div className="absolute bottom-0 right-10 w-24 h-24 rounded-md overflow-hidden">
-          <img 
-            src="/uploads/fashion/cua3vw9cvgn21.jpg" 
-            alt="Decorative element" 
-            className="w-full h-full object-cover"
-          />
+          <div className="w-full h-full bg-gradient-to-br from-purple-300 to-pink-300 opacity-80"></div>
         </div>
         
         <div className="container mx-auto px-4 relative z-10">
@@ -81,13 +73,19 @@ export default function NewHome() {
       
       {/* Following the reference design, keeping it extremely minimal */}
       <section className="py-20 relative overflow-hidden">
-        {/* Device frame mockup */}
+        {/* Device frame mockup replaced with a simple content area */}
         <div className="mx-auto mt-20 mb-40 max-w-xl relative px-4">
-          <img 
-            src="/uploads/fashion/k4ic7205zw651.jpg"
-            alt="Device mockup"
-            className="w-full h-auto rounded-3xl shadow-lg object-cover"
-          />
+          <div className="w-full h-[400px] rounded-3xl shadow-lg overflow-hidden bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center">
+            <div className="text-center px-8">
+              <h3 className="text-2xl font-medium mb-3">AI Visual Style Analysis</h3>
+              <p className="text-gray-600 mb-6">
+                Discover your unique fashion profile with our advanced computer vision technology
+              </p>
+              <Button variant="outline" className="rounded-full border-gray-300">
+                <Link href="/style-analysis">Try Now</Link>
+              </Button>
+            </div>
+          </div>
         </div>
       </section>
     </div>
