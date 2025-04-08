@@ -66,6 +66,11 @@ export async function getFarfetchRecommendations(
     
     console.log(`Found ${products.length} products in dataset, selecting first 3`);
     
+    // Log the structure of the first product to understand the data format
+    if (products.length > 0) {
+      console.log('First product sample structure:', JSON.stringify(products[0]));
+    }
+    
     // Take just the first 3 products from the dataset
     const selectedProducts = products.slice(0, 3);
     
@@ -74,7 +79,9 @@ export async function getFarfetchRecommendations(
       id: item.id || index + 1,
       name: item.name || 'Fashion Item',
       brand: item.brand || 'Luxury Brand',
-      price: item.price || '$299.99',
+      price: typeof item.price === 'object' ? 
+        `$${item.price.current || item.price.value || '299.99'}` : 
+        (typeof item.price === 'string' ? item.price : '$299.99'),
       description: item.description || 'Stylish fashion item perfectly matching your aesthetic.',
       imageUrl: item.imageUrl || item.image || '',
       tags: styles,

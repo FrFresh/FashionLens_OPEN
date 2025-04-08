@@ -394,7 +394,9 @@ export default function StyleAnalysis() {
                               <div className="flex flex-col flex-1">
                                 <h4 className="font-medium line-clamp-2">{product.name}</h4>
                                 <p className="text-sm text-muted-foreground">{product.brand}</p>
-                                <p className="text-sm font-medium mt-1">{product.price}</p>
+                                <p className="text-sm font-medium mt-1">{typeof product.price === 'object' ? 
+                                  `$${product.price.current || product.price.value || '299.99'}` : 
+                                  product.price}</p>
                                 {product.description && (
                                   <p className="text-xs text-muted-foreground mt-2 line-clamp-3">
                                     {product.description}
