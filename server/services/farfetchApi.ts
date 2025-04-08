@@ -64,15 +64,93 @@ export async function getFarfetchRecommendations(
       return [];
     }
     
-    console.log(`Found ${products.length} products in dataset, selecting first 3`);
+    console.log(`Found ${products.length} products in dataset`);
     
     // Log the structure of the first product to understand the data format
     if (products.length > 0) {
-      console.log('First product sample structure:', JSON.stringify(products[0]));
+      console.log('First product sample structure:', JSON.stringify(products[0]).substring(0, 500) + '...');
     }
     
-    // Take just the first 3 products from the dataset
-    const selectedProducts = products.slice(0, 3);
+    // Normalize style keywords for matching (lowercase)
+    const normalizedStyles = styles.map(style => style.toLowerCase());
+    
+    // Add product tags from the dataset or extract from product details
+    const productsWithTags = products.map((item, index) => {
+      // Extract existing tags or create from item properties
+      let itemTags = item.tags || [];
+      
+      // If no tags, try to create some from product properties
+      if (!itemTags.length) {
+        // Extract material and type information from name or description
+        const text = `${item.name || ''} ${item.description || ''} ${item.category || ''} ${item.extraInfo?.color || ''}`.toLowerCase();
+        
+        // Check for matches with common clothing materials and types
+        const materials = ['cotton', 'silk', 'linen', 'wool', 'denim', 'leather', 'suede', 'velvet', 'satin', 'polyester'];
+        const clothingTypes = ['dress', 'shirt', 'blouse', 'pants', 'trousers', 'jacket', 'coat', 'skirt', 
+                              'sweater', 'jeans', 'shorts', 't-shirt', 'tee', 'suit', 'blazer', 'cardigan'];
+        
+        // Extract colors from extraInfo or name
+        const colors = [item.extraInfo?.color, item.extraInfo?.mainColor].filter(Boolean);
+        
+        // Add material tags if they appear in the text
+        const extractedMaterials = materials.filter(material => text.includes(material));
+        
+        // Add clothing type tags if they appear in the text
+        const extractedTypes = clothingTypes.filter(type => text.includes(type));
+        
+        // Combine all extracted information as tags
+        itemTags = [...extractedMaterials, ...extractedTypes, ...colors].filter(Boolean);
+      }
+      
+      // Add any styles that might be relevant based on description matching
+      const text = `${item.name || ''} ${item.description || ''}`.toLowerCase();
+      const matchingStyles = normalizedStyles.filter(style => 
+        text.includes(style) || text.includes(style.replace(' ', ''))
+      );
+      
+      if (matchingStyles.length > 0) {
+        itemTags = [...itemTags, ...matchingStyles];
+      }
+      
+      // Remove duplicates and normalize
+      const uniqueTags = Array.from(new Set(itemTags.map((tag: string | any) => String(tag).toLowerCase())));
+      
+      return {
+        ...item,
+        generatedTags: uniqueTags
+      };
+    });
+    
+    // Calculate relevance score for each product
+    const productsWithRelevance = productsWithTags.map(item => {
+      // Count matching tags
+      const matchingTags = normalizedStyles.filter(style => 
+        item.generatedTags.some((tag: string) => tag.includes(style) || style.includes(tag))
+      );
+      
+      // Calculate relevance score based on matching tags count
+      const relevanceScore = matchingTags.length;
+      
+      return {
+        ...item,
+        relevanceScore,
+        matchingTags
+      };
+    });
+    
+    // Filter products to only include those with at least one matching tag
+    const relevantProducts = productsWithRelevance.filter(item => item.relevanceScore > 0);
+    
+    // If no products match tags, fall back to all products
+    const productsToUse = relevantProducts.length > 0 ? relevantProducts : productsWithRelevance;
+    
+    // Sort by relevance score (descending)
+    const sortedProducts = productsToUse.sort((a, b) => b.relevanceScore - a.relevanceScore);
+    
+    // Take the top 3 products
+    const selectedProducts = sortedProducts.slice(0, 3);
+    
+    console.log(`Selected ${selectedProducts.length} most relevant products from Farfetch dataset`);
     
     // Transform the dataset products into our product recommendation format
     const recommendations: ProductRecommendation[] = selectedProducts.map((item, index) => ({
@@ -84,7 +162,7 @@ export async function getFarfetchRecommendations(
         (typeof item.price === 'string' ? item.price : '$299.99'),
       description: item.description || 'Stylish fashion item perfectly matching your aesthetic.',
       imageUrl: item.imageUrl || item.image || '',
-      tags: styles,
+      tags: item.matchingTags && item.matchingTags.length > 0 ? item.matchingTags : styles,
       colors: colors,
       sizes: item.sizes || ['S', 'M', 'L'],
     }));
