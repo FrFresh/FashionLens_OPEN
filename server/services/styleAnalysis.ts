@@ -5,6 +5,7 @@ import { like, or } from "drizzle-orm";
 import * as fs from 'fs';
 import * as path from 'path';
 import { getFarfetchRecommendations, ProductRecommendation } from './farfetchApi';
+import { getAsosRecommendations } from './asosApi';
 
 // Define types for style analysis
 interface StyleAnalysisResult {
@@ -290,27 +291,51 @@ IMPORTANT: Your response should be in plain text paragraphs only - no headings, 
   }
 }
 
-async function getRecommendations(colors: string[], categories: string[]): Promise<any[]> {
+async function getRecommendations(colors: string[], categories: string[]): Promise<ProductRecommendation[]> {
   try {
     if (!colors.length && !categories.length) return [];
 
-    // First try to get recommendations from Apify dataset
+    // Array to hold all product recommendations
+    let allRecommendations: ProductRecommendation[] = [];
+
+    // 1. First fetch from Farfetch Apify dataset (up to 3 products)
     try {
-      console.log("Attempting to fetch product recommendations from Apify dataset");
-      const apiRecommendations = await getFarfetchRecommendations(colors, categories);
+      console.log("Attempting to fetch product recommendations from Farfetch Apify dataset");
+      const farfetchRecommendations = await getFarfetchRecommendations(colors, categories);
       
-      if (apiRecommendations.length > 0) {
-        console.log(`Found ${apiRecommendations.length} recommendations from Apify dataset`);
-        return apiRecommendations;
+      if (farfetchRecommendations.length > 0) {
+        console.log(`Found ${farfetchRecommendations.length} recommendations from Farfetch dataset`);
+        allRecommendations = [...allRecommendations, ...farfetchRecommendations];
+      } else {
+        console.log("No recommendations found from Farfetch dataset");
       }
-      
-      console.log("No recommendations found from Apify dataset, falling back to local database");
-    } catch (apiError) {
-      console.error("Error with Apify dataset, falling back to local database:", apiError);
+    } catch (farfetchError) {
+      console.error("Error with Farfetch dataset:", farfetchError);
     }
 
-    // Fallback to local database if Apify dataset fails or returns no results
-    console.log("Searching local database for product recommendations");
+    // 2. Then fetch from ASOS Apify dataset (up to 3 products)
+    try {
+      console.log("Attempting to fetch product recommendations from ASOS Apify dataset");
+      const asosRecommendations = await getAsosRecommendations(colors, categories);
+      
+      if (asosRecommendations.length > 0) {
+        console.log(`Found ${asosRecommendations.length} recommendations from ASOS dataset`);
+        allRecommendations = [...allRecommendations, ...asosRecommendations];
+      } else {
+        console.log("No recommendations found from ASOS dataset");
+      }
+    } catch (asosError) {
+      console.error("Error with ASOS dataset:", asosError);
+    }
+
+    // If we got products from either API, return them (up to 6 total)
+    if (allRecommendations.length > 0) {
+      console.log(`Returning ${allRecommendations.length} total API product recommendations`);
+      return allRecommendations.slice(0, 6);
+    }
+
+    // 3. If no API recommendations, fallback to local database
+    console.log("No API recommendations found, searching local database");
     
     // Create conditions for both colors and categories
     const colorConditions = colors.map(color => like(products.colors, `%${color}%`));
@@ -328,10 +353,10 @@ async function getRecommendations(colors: string[], categories: string[]): Promi
       .select()
       .from(products)
       .where(or(...allConditions))
-      .limit(3);
+      .limit(6);
 
     // Format the recommendations
-    console.log("Found matching products in local database:", matchingProducts);
+    console.log(`Found ${matchingProducts.length} matching products in local database`);
     
     if (!Array.isArray(matchingProducts)) {
       console.error("Expected array of products, got:", typeof matchingProducts);
