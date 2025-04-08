@@ -9,7 +9,8 @@ import { ProductRecommendation } from './farfetchApi';
  */
 export async function getAsosRecommendations(
   colors: string[],
-  styles: string[]
+  styles: string[],
+  gender: string = "ambiguous" // Add gender parameter with default 'ambiguous'
 ): Promise<ProductRecommendation[]> {
   try {
     console.log(`Fetching ASOS products from Apify dataset`);
@@ -89,9 +90,23 @@ export async function getAsosRecommendations(
       // Remove duplicates and normalize
       const uniqueTags = Array.from(new Set(itemTags.map((tag: string | any) => String(tag).toLowerCase())));
       
+      // Map ASOS gender value to our standard format
+      let itemGender = 'ambiguous';
+      
+      if (item.gender) {
+        // ASOS typically has explicit gender field
+        const normalizedGender = item.gender.toLowerCase();
+        if (normalizedGender === 'women' || normalizedGender === 'woman') {
+          itemGender = 'female';
+        } else if (normalizedGender === 'men' || normalizedGender === 'man') {
+          itemGender = 'male';
+        }
+      }
+      
       return {
         ...item,
-        generatedTags: uniqueTags
+        generatedTags: uniqueTags,
+        gender: itemGender
       };
     });
     
@@ -113,9 +128,21 @@ export async function getAsosRecommendations(
     });
     
     // Filter products to only include those with at least one matching tag
-    const relevantProducts = productsWithRelevance.filter(item => item.relevanceScore > 0);
+    let relevantProducts = productsWithRelevance.filter(item => item.relevanceScore > 0);
     
-    // If no products match tags, fall back to all products
+    // Apply gender filtering if requested (not ambiguous)
+    if (gender !== 'ambiguous') {
+      console.log(`Filtering ASOS products by gender: ${gender}`);
+      
+      // Filter by gender, but also keep ambiguous items as they're gender-neutral
+      relevantProducts = relevantProducts.filter(item => 
+        item.gender === gender || item.gender === 'ambiguous'
+      );
+      
+      console.log(`After gender filtering: ${relevantProducts.length} products remain`);
+    }
+    
+    // If no products match tags or gender, fall back to all products (without gender filtering)
     const productsToUse = relevantProducts.length > 0 ? relevantProducts : productsWithRelevance;
     
     // Sort by relevance score (descending)

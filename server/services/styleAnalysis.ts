@@ -19,6 +19,7 @@ interface StyleAnalysisFormatted {
   colorPalette: string[];
   fit: string;
   aesthetic: string;
+  gender: string; // "male", "female", or "ambiguous"
 }
 
 // Track the last uploaded image path for debugging
@@ -81,7 +82,8 @@ export async function analyzeLastUploadedImage(): Promise<StyleAnalysisFormatted
     return {
       colorPalette: [],
       fit: "Error analyzing image",
-      aesthetic: "Error analyzing image"
+      aesthetic: "Error analyzing image",
+      gender: "ambiguous"
     };
   }
 }
@@ -103,6 +105,7 @@ export async function analyzeStyleFormatted(imagePath: string): Promise<StyleAna
           2. Specific clothing types and their distinctive features
           3. Fit and silhouette (loose, tight, oversized, fitted, etc.)
           4. Overall style direction and aesthetic (minimalist, streetwear, casual, preppy, etc.)
+          5. Gender-specific elements that indicate whether the outfit is designed for males, females, or is gender-neutral/ambiguous
           Provide factual, detailed observations that can be used for matching similar items.`
         },
         {
@@ -115,12 +118,14 @@ export async function analyzeStyleFormatted(imagePath: string): Promise<StyleAna
 1. A list of dominant colors in the outfit (use standard color names)
 2. The fit of the clothing (loose, tight, oversized, fitted, relaxed, etc.)
 3. The overall aesthetic (minimalist, streetwear, casual, preppy, bohemian, etc.)
+4. The gender the outfit appears designed for ("male", "female", or "ambiguous" - if it's gender-neutral or unclear)
 
 Return ONLY a JSON object with this exact structure:
 {
   "colorPalette": ["color1", "color2", "color3"],
   "fit": "description of the fit",
-  "aesthetic": "overall style aesthetic"
+  "aesthetic": "overall style aesthetic",
+  "gender": "male|female|ambiguous"
 }
 
 Do not include any other text in your response besides this JSON.`
@@ -151,7 +156,8 @@ Do not include any other text in your response besides this JSON.`
     return {
       colorPalette: parsedAnalysis.colorPalette || [],
       fit: parsedAnalysis.fit || "unknown",
-      aesthetic: parsedAnalysis.aesthetic || "unknown"
+      aesthetic: parsedAnalysis.aesthetic || "unknown",
+      gender: parsedAnalysis.gender || "ambiguous"
     };
 
   } catch (error: any) {
@@ -159,7 +165,8 @@ Do not include any other text in your response besides this JSON.`
     return {
       colorPalette: [],
       fit: "Error analyzing fit",
-      aesthetic: "Error analyzing aesthetic"
+      aesthetic: "Error analyzing aesthetic",
+      gender: "ambiguous" // Default to ambiguous on error
     };
   }
 }
@@ -168,7 +175,11 @@ export async function analyzeStyle(imagePath: string): Promise<StyleAnalysisResu
   try {
     const imageBuffer = fs.readFileSync(imagePath);
 
-    console.log(`Using ${isOpenAI ? 'OpenAI GPT-4 Vision' : 'xAI Grok vision'} for detailed style analysis`);
+    // First, get formatted analysis to extract gender
+    const formattedAnalysis = await analyzeStyleFormatted(imagePath);
+    const detectedGender = formattedAnalysis.gender || 'ambiguous';
+    
+    console.log(`Using ${isOpenAI ? 'OpenAI GPT-4 Vision' : 'xAI Grok vision'} for detailed style analysis (detected gender: ${detectedGender})`);
     
     const response = await openaiClient.chat.completions.create({
       model: visionModel,
@@ -274,8 +285,8 @@ IMPORTANT: Your response should be in plain text paragraphs only - no headings, 
       styleCategories = ['contemporary']; // Fallback if no style categories detected
     }
 
-    // Get recommendations based on both colors and style categories
-    const recommendations = await getRecommendations(dominantColors, styleCategories);
+    // Get recommendations based on both colors, style categories, and gender
+    const recommendations = await getRecommendations(dominantColors, styleCategories, detectedGender);
 
     return {
       dominantColors,
@@ -291,7 +302,11 @@ IMPORTANT: Your response should be in plain text paragraphs only - no headings, 
   }
 }
 
-async function getRecommendations(colors: string[], categories: string[]): Promise<ProductRecommendation[]> {
+async function getRecommendations(
+  colors: string[], 
+  categories: string[], 
+  gender: string = "ambiguous"
+): Promise<ProductRecommendation[]> {
   try {
     if (!colors.length && !categories.length) return [];
 
@@ -301,7 +316,7 @@ async function getRecommendations(colors: string[], categories: string[]): Promi
     // 1. First fetch from Farfetch Apify dataset (up to 3 products)
     try {
       console.log("Attempting to fetch product recommendations from Farfetch Apify dataset");
-      const farfetchRecommendations = await getFarfetchRecommendations(colors, categories);
+      const farfetchRecommendations = await getFarfetchRecommendations(colors, categories, gender);
       
       if (farfetchRecommendations.length > 0) {
         console.log(`Found ${farfetchRecommendations.length} recommendations from Farfetch dataset`);
@@ -316,7 +331,7 @@ async function getRecommendations(colors: string[], categories: string[]): Promi
     // 2. Then fetch from ASOS Apify dataset (up to 3 products)
     try {
       console.log("Attempting to fetch product recommendations from ASOS Apify dataset");
-      const asosRecommendations = await getAsosRecommendations(colors, categories);
+      const asosRecommendations = await getAsosRecommendations(colors, categories, gender);
       
       if (asosRecommendations.length > 0) {
         console.log(`Found ${asosRecommendations.length} recommendations from ASOS dataset`);

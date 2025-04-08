@@ -43,7 +43,8 @@ export interface ProductRecommendation {
  */
 export async function getFarfetchRecommendations(
   colors: string[],
-  styles: string[]
+  styles: string[],
+  gender: string = "ambiguous" // Add gender parameter with default 'ambiguous'
 ): Promise<ProductRecommendation[]> {
   try {
     // Use the Apify dataset URL directly
@@ -73,6 +74,30 @@ export async function getFarfetchRecommendations(
     
     // Normalize style keywords for matching (lowercase)
     const normalizedStyles = styles.map(style => style.toLowerCase());
+    
+    // Define gender-specific clothing items for filtering
+    const femaleItems = ['dress', 'skirt', 'blouse', 'gown', 'heels', 'bikini', 'bra', 'women', 'womens', 'woman'];
+    const maleItems = ['men', 'mens', 'man', 'tuxedo', 'tie', 'boxers'];
+    
+    // Extract gender from the URL or description
+    const determineGender = (item: any): string => {
+      // Check URL first (most reliable indicator)
+      const url = item.source?.crawlUrl || item.source?.canonicalUrl || '';
+      if (url.toLowerCase().includes('/women/')) return 'female';
+      if (url.toLowerCase().includes('/men/')) return 'male';
+      
+      // Check title and description
+      const text = `${item.title || ''} ${item.name || ''} ${item.description || ''}`.toLowerCase();
+      
+      // Check for female-specific terms
+      if (femaleItems.some(term => text.includes(term))) return 'female';
+      
+      // Check for male-specific terms
+      if (maleItems.some(term => text.includes(term))) return 'male';
+      
+      // If we couldn't determine, return ambiguous
+      return 'ambiguous';
+    };
     
     // Add product tags from the dataset or extract from product details
     const productsWithTags = products.map((item, index) => {
@@ -115,9 +140,13 @@ export async function getFarfetchRecommendations(
       // Remove duplicates and normalize
       const uniqueTags = Array.from(new Set(itemTags.map((tag: string | any) => String(tag).toLowerCase())));
       
+      // Determine gender of the item
+      const itemGender = determineGender(item);
+      
       return {
         ...item,
-        generatedTags: uniqueTags
+        generatedTags: uniqueTags,
+        gender: itemGender
       };
     });
     
@@ -139,9 +168,21 @@ export async function getFarfetchRecommendations(
     });
     
     // Filter products to only include those with at least one matching tag
-    const relevantProducts = productsWithRelevance.filter(item => item.relevanceScore > 0);
+    let relevantProducts = productsWithRelevance.filter(item => item.relevanceScore > 0);
     
-    // If no products match tags, fall back to all products
+    // Apply gender filtering if requested (not ambiguous)
+    if (gender !== 'ambiguous') {
+      console.log(`Filtering Farfetch products by gender: ${gender}`);
+      
+      // Filter by gender, but also keep ambiguous items as they're gender-neutral
+      relevantProducts = relevantProducts.filter(item => 
+        item.gender === gender || item.gender === 'ambiguous'
+      );
+      
+      console.log(`After gender filtering: ${relevantProducts.length} products remain`);
+    }
+    
+    // If no products match tags or gender, fall back to all products (without gender filtering)
     const productsToUse = relevantProducts.length > 0 ? relevantProducts : productsWithRelevance;
     
     // Sort by relevance score (descending)
