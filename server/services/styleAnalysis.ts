@@ -294,22 +294,22 @@ async function getRecommendations(colors: string[], categories: string[]): Promi
   try {
     if (!colors.length && !categories.length) return [];
 
-    // First try to get recommendations from Farfetch API
+    // First try to get recommendations from Apify dataset
     try {
-      console.log("Attempting to fetch product recommendations from Farfetch API");
-      const farfetchRecommendations = await getFarfetchRecommendations(colors, categories);
+      console.log("Attempting to fetch product recommendations from Apify dataset");
+      const apiRecommendations = await getFarfetchRecommendations(colors, categories);
       
-      if (farfetchRecommendations.length > 0) {
-        console.log(`Found ${farfetchRecommendations.length} recommendations from Farfetch API`);
-        return farfetchRecommendations;
+      if (apiRecommendations.length > 0) {
+        console.log(`Found ${apiRecommendations.length} recommendations from Apify dataset`);
+        return apiRecommendations;
       }
       
-      console.log("No recommendations found from Farfetch API, falling back to local database");
-    } catch (farfetchError) {
-      console.error("Error with Farfetch API, falling back to local database:", farfetchError);
+      console.log("No recommendations found from Apify dataset, falling back to local database");
+    } catch (apiError) {
+      console.error("Error with Apify dataset, falling back to local database:", apiError);
     }
 
-    // Fallback to local database if Farfetch API fails or returns no results
+    // Fallback to local database if Apify dataset fails or returns no results
     console.log("Searching local database for product recommendations");
     
     // Create conditions for both colors and categories

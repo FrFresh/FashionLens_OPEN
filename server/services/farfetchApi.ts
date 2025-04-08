@@ -46,68 +46,47 @@ export async function getFarfetchRecommendations(
   styles: string[]
 ): Promise<ProductRecommendation[]> {
   try {
-    // Use the first color and style as primary search terms
-    const primaryColor = colors.length > 0 ? colors[0] : '';
-    const primaryStyle = styles.length > 0 ? styles[0] : '';
+    // Use the Apify dataset URL directly
+    const apiUrl = 'https://api.apify.com/v2/datasets/G5LLLUpwKDFqgCkAG/items?format=json';
     
-    // Use additional colors and styles as secondary terms
-    const secondaryColor = colors.length > 1 ? colors[1] : primaryColor;
-    const secondaryStyle = styles.length > 1 ? styles[1] : primaryStyle;
-    
-    // Construct the API URL with query parameters
-    const apiUrl = 'https://apify.farfetch.com/api/products';
-    
-    // Set up request headers with API key
-    const headers = {
-      'Content-Type': 'application/json',
-      'X-API-KEY': process.env.FARFETCH_API_KEY || '',
-    };
-    
-    // Construct query parameters for the API request
-    const queryParams = new URLSearchParams({
-      color: primaryColor,
-      category: primaryStyle,
-      limit: '3', // Request 3 products
-    });
-    
-    // Make the API request
-    console.log(`Fetching products from Farfetch API: ${apiUrl}?${queryParams}`);
-    const response = await fetch(`${apiUrl}?${queryParams}`, {
-      method: 'GET',
-      headers,
-    });
+    console.log(`Fetching fashion products from Apify dataset`);
+    const response = await fetch(apiUrl);
     
     if (!response.ok) {
-      throw new Error(`Farfetch API error: ${response.status} ${response.statusText}`);
+      throw new Error(`API error: ${response.status} ${response.statusText}`);
     }
     
-    // Parse the response with explicit any to handle the unknown response format
-    // We'll properly validate the structure before using it
-    const data = await response.json() as any;
+    // Parse the response - it's an array of products
+    const products = await response.json() as any[];
     
-    if (!data.items || !Array.isArray(data.items)) {
-      console.error('Unexpected Farfetch API response format:', data);
+    if (!Array.isArray(products)) {
+      console.error('Unexpected API response format - expected array');
       return [];
     }
     
-    // Transform the API response into our product recommendation format
-    const recommendations: ProductRecommendation[] = data.items.map((item: FarfetchProduct) => ({
-      id: item.id,
-      name: item.name || 'Unknown Product',
-      brand: item.brand || 'Unknown Brand',
-      price: item.price ? `$${item.price.value.toFixed(2)} ${item.price.currency}` : 'Price unavailable',
-      description: item.description || 'No description available',
-      imageUrl: item.images && item.images.length > 0 ? item.images[0].url : '',
+    console.log(`Found ${products.length} products in dataset, selecting first 3`);
+    
+    // Take just the first 3 products from the dataset
+    const selectedProducts = products.slice(0, 3);
+    
+    // Transform the dataset products into our product recommendation format
+    const recommendations: ProductRecommendation[] = selectedProducts.map((item, index) => ({
+      id: item.id || index + 1,
+      name: item.name || 'Fashion Item',
+      brand: item.brand || 'Luxury Brand',
+      price: item.price || '$299.99',
+      description: item.description || 'Stylish fashion item perfectly matching your aesthetic.',
+      imageUrl: item.imageUrl || item.image || '',
       tags: styles,
       colors: colors,
-      sizes: item.sizes,
+      sizes: item.sizes || ['S', 'M', 'L'],
     }));
     
-    console.log(`Found ${recommendations.length} product recommendations from Farfetch API`);
+    console.log(`Found ${recommendations.length} product recommendations from Apify dataset`);
     return recommendations;
     
   } catch (error: any) {
-    console.error('Error fetching recommendations from Farfetch API:', error.message);
+    console.error('Error fetching recommendations from Apify dataset:', error.message);
     return [];
   }
 }
