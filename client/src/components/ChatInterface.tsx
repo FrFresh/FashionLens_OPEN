@@ -13,9 +13,13 @@ interface Product {
   price: string;
   description: string;
   imageUrl: string;
+  productUrl?: string; // URL to the product page
   tags?: string[];
   colors?: string[];
   sizes?: string[];
+  relevanceScore?: number;
+  matchingTags?: string[];
+  source?: string; // Source platform (SSENSE, Zalando, etc.)
 }
 
 interface ChatMessage {
@@ -71,19 +75,68 @@ export default function ChatInterface({ messages, setMessages }: ChatInterfacePr
       <CardContent className="p-6">
         <div className="flex gap-6">
           <div className="w-32 h-32 relative rounded-lg overflow-hidden flex-shrink-0">
-            <img
-              src={product.imageUrl}
-              alt={product.name}
-              className="absolute inset-0 w-full h-full object-cover transform hover:scale-105 transition-transform duration-200"
-            />
+            {product.productUrl ? (
+              <a 
+                href={product.productUrl} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                title="View product details"
+                className="block h-full w-full"
+              >
+                <img
+                  src={product.imageUrl}
+                  alt={product.name}
+                  className="absolute inset-0 w-full h-full object-cover transform hover:scale-105 transition-transform duration-200"
+                  onError={(e) => {
+                    // If image fails to load, replace with placeholder
+                    const target = e.target as HTMLImageElement;
+                    console.log(`Image failed to load: ${target.src}`);
+                    // Use a reliable placeholder service
+                    target.src = `https://placehold.co/600x600/e2e8f0/1e293b?text=${encodeURIComponent(product.brand)}`;
+                    // Remove hover effect for placeholder
+                    target.classList.remove('hover:scale-105');
+                  }}
+                />
+              </a>
+            ) : (
+              <img
+                src={product.imageUrl}
+                alt={product.name}
+                className="absolute inset-0 w-full h-full object-cover transform hover:scale-105 transition-transform duration-200"
+                onError={(e) => {
+                  // If image fails to load, replace with placeholder
+                  const target = e.target as HTMLImageElement;
+                  console.log(`Image failed to load: ${target.src}`);
+                  // Use a reliable placeholder service
+                  target.src = `https://placehold.co/600x600/e2e8f0/1e293b?text=${encodeURIComponent(product.brand)}`;
+                  // Remove hover effect for placeholder
+                  target.classList.remove('hover:scale-105');
+                }}
+              />
+            )}
           </div>
           <div className="flex-1 space-y-2">
             <div>
-              <h4 className="text-lg font-semibold">{product.name}</h4>
-              <p className="text-sm text-muted-foreground">{product.brand}</p>
+              {product.productUrl ? (
+                <a 
+                  href={product.productUrl} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="hover:underline"
+                  title="View product on retailer website"
+                >
+                  <h4 className="text-lg font-semibold">{product.name}</h4>
+                </a>
+              ) : (
+                <h4 className="text-lg font-semibold">{product.name}</h4>
+              )}
+              <p className="text-sm text-muted-foreground">
+                {product.brand}
+                {product.source && <span className="ml-2 text-xs opacity-70">from {product.source}</span>}
+              </p>
             </div>
             <p className="text-base">{product.description}</p>
-            <p className="text-lg font-semibold">${product.price}</p>
+            <p className="text-lg font-semibold">{product.price.startsWith('$') ? product.price : `$${product.price}`}</p>
             {product.tags && (
               <div className="flex flex-wrap gap-2">
                 {product.tags.map((tag) => (

@@ -19,11 +19,15 @@ export const products = pgTable("products", {
   description: text("description").notNull(),
   price: decimal("price").notNull(),
   imageUrl: text("image_url").notNull(),
+  productUrl: text("product_url"), // URL to the product page on retailer website
+  source: text("source"), // Source platform (SSENSE, Zalando, etc.)
   sizes: jsonb("sizes").notNull(),
   colors: jsonb("colors").notNull(),
   gender: text("gender").notNull(),
   season: text("season").notNull(),
   tags: jsonb("tags"),
+  relevanceScore: integer("relevance_score"), // Matching score for recommendations
+  matchingTags: jsonb("matching_tags"), // Tags that matched search criteria
   createdAt: timestamp("created_at").defaultNow(),
 });
 

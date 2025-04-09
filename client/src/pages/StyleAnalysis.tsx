@@ -400,24 +400,34 @@ export default function StyleAnalysis() {
                           <CardContent className="p-4">
                             <div className="flex gap-4">
                               <div className="w-24 h-32 relative rounded overflow-hidden bg-gray-100">
-                                {product.imageUrl ? (
-                                  <a 
-                                    href={product.productUrl} 
-                                    target="_blank" 
-                                    rel="noopener noreferrer"
-                                    title="View product on retailer website"
-                                  >
+                                <a 
+                                  href={product.productUrl} 
+                                  target="_blank" 
+                                  rel="noopener noreferrer"
+                                  title="View product on retailer website"
+                                  className="block h-full"
+                                >
+                                  {product.imageUrl ? (
                                     <img
                                       src={product.imageUrl}
                                       alt={product.name}
                                       className="object-cover absolute inset-0 w-full h-full transition-transform hover:scale-110 duration-200"
+                                      onError={(e) => {
+                                        // If image fails to load, replace with placeholder
+                                        const target = e.target as HTMLImageElement;
+                                        console.log(`Image failed to load: ${target.src}`);
+                                        // Use a reliable placeholder service
+                                        target.src = `https://placehold.co/300x400/e2e8f0/1e293b?text=${encodeURIComponent(product.brand)}`;
+                                        // Remove hover effect for placeholder
+                                        target.classList.remove('hover:scale-110');
+                                      }}
                                     />
-                                  </a>
-                                ) : (
-                                  <div className="flex items-center justify-center h-full w-full text-gray-400">
-                                    <ImageIcon size={24} />
-                                  </div>
-                                )}
+                                  ) : (
+                                    <div className="flex items-center justify-center h-full w-full text-gray-400">
+                                      <ImageIcon size={24} />
+                                    </div>
+                                  )}
+                                </a>
                               </div>
                               <div className="flex flex-col flex-1">
                                 <a 
