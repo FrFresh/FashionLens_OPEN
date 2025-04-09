@@ -482,8 +482,8 @@ IMPORTANT: Your response should be in plain text paragraphs only - no headings, 
     const styleKeywords = extractStyleKeywords(analysis);
     console.log("Extracted style keywords:", styleKeywords);
     
-    // Get recommendations based on both colors, style categories, and gender
-    const recommendations = await getRecommendations(dominantColors, styleCategories, detectedGender);
+    // Get recommendations based on colors, style categories, gender, and extracted keywords
+    const recommendations = await getRecommendations(dominantColors, styleCategories, detectedGender, styleKeywords);
 
     return {
       dominantColors,
@@ -500,13 +500,54 @@ IMPORTANT: Your response should be in plain text paragraphs only - no headings, 
   }
 }
 
+/**
+ * Helper function to count how many keywords match a product
+ * @param product - The product to check
+ * @param keywords - The list of keywords to match against
+ * @returns The number of keywords that match the product
+ */
+function countKeywordMatches(product: ProductRecommendation, keywords: string[]): number {
+  if (!keywords.length) return 0;
+  
+  let matches = 0;
+  const productText = [
+    product.name || '',
+    product.description || '',
+    ...(product.tags || [])
+  ].join(' ').toLowerCase();
+  
+  // Count how many keywords are found in the product text
+  keywords.forEach(keyword => {
+    if (productText.includes(keyword.toLowerCase())) {
+      matches++;
+    }
+  });
+  
+  return matches;
+}
+
+/**
+ * Enhanced ProductRecommendation type that includes a relevance score
+ */
+interface EnhancedProductRecommendation extends ProductRecommendation {
+  relevanceScore?: number;
+  matchingTags?: string[];
+}
+
 async function getRecommendations(
   colors: string[], 
   categories: string[], 
-  gender: string = "ambiguous"
+  gender: string = "ambiguous",
+  styleKeywords: string[] = []
 ): Promise<ProductRecommendation[]> {
   try {
-    if (!colors.length && !categories.length) return [];
+    if (!colors.length && !categories.length && !styleKeywords.length) return [];
+
+    console.log("Finding product recommendations with:");
+    if (styleKeywords.length > 0) console.log(`- Style Keywords: ${styleKeywords.join(', ')}`);
+    if (categories.length > 0) console.log(`- Style Categories: ${categories.join(', ')}`);
+    if (colors.length > 0) console.log(`- Colors: ${colors.join(', ')}`);
+    console.log(`- Gender: ${gender}`);
 
     // Array to hold all product recommendations
     let allRecommendations: ProductRecommendation[] = [];
@@ -514,7 +555,8 @@ async function getRecommendations(
     // 1. First fetch from Farfetch Apify dataset (up to 3 products)
     try {
       console.log("Attempting to fetch product recommendations from Farfetch Apify dataset");
-      const farfetchRecommendations = await getFarfetchRecommendations(colors, categories, gender);
+      // Pass styleKeywords as additional filtering parameter
+      const farfetchRecommendations = await getFarfetchRecommendations(colors, categories, gender, styleKeywords);
       
       if (farfetchRecommendations.length > 0) {
         console.log(`Found ${farfetchRecommendations.length} recommendations from Farfetch dataset`);
@@ -529,7 +571,8 @@ async function getRecommendations(
     // 2. Then fetch from ASOS Apify dataset (up to 3 products)
     try {
       console.log("Attempting to fetch product recommendations from ASOS Apify dataset");
-      const asosRecommendations = await getAsosRecommendations(colors, categories, gender);
+      // Pass styleKeywords as additional filtering parameter
+      const asosRecommendations = await getAsosRecommendations(colors, categories, gender, styleKeywords);
       
       if (asosRecommendations.length > 0) {
         console.log(`Found ${asosRecommendations.length} recommendations from ASOS dataset`);
@@ -541,24 +584,48 @@ async function getRecommendations(
       console.error("Error with ASOS dataset:", asosError);
     }
 
-    // If we got products from either API, return them (up to 6 total)
+    // If we got products from either API, sort them by relevance score and return top 6
     if (allRecommendations.length > 0) {
-      console.log(`Returning ${allRecommendations.length} total API product recommendations`);
-      return allRecommendations.slice(0, 6);
+      // Sort products by their relevance score (higher = more relevant)
+      const sortedRecommendations = allRecommendations.sort((a, b) => {
+        // prioritize products with more matching tags
+        const aRelevance = a.relevanceScore || 0;
+        const bRelevance = b.relevanceScore || 0;
+        
+        // For equal relevance scores, prioritize products with more keyword matches
+        if (aRelevance === bRelevance && styleKeywords.length > 0) {
+          // Count keyword matches in product name, description, and tags
+          const aKeywordMatches = countKeywordMatches(a, styleKeywords);
+          const bKeywordMatches = countKeywordMatches(b, styleKeywords);
+          return bKeywordMatches - aKeywordMatches;
+        }
+        
+        return bRelevance - aRelevance;
+      });
+      
+      console.log(`Returning ${Math.min(sortedRecommendations.length, 6)} total API product recommendations (sorted by relevance)`);
+      return sortedRecommendations.slice(0, 6);
     }
 
     // 3. If no API recommendations, fallback to local database
     console.log("No API recommendations found, searching local database");
     
-    // Create conditions for both colors and categories
+    // Create conditions for colors, categories, and keywords
     const colorConditions = colors.map(color => like(products.colors, `%${color}%`));
     const categoryConditions = categories.flatMap(category => {
       const words = category.split(/\s+/);
       return words.map(word => like(products.tags, `%${word}%`));
     });
+    
+    // Add keyword-based conditions for more precise matching
+    const keywordConditions = styleKeywords.flatMap(keyword => [
+      like(products.name, `%${keyword}%`),
+      like(products.description, `%${keyword}%`),
+      like(products.tags, `%${keyword}%`)
+    ]);
 
     // Combine all conditions
-    const allConditions = [...colorConditions, ...categoryConditions];
+    const allConditions = [...colorConditions, ...categoryConditions, ...keywordConditions];
     if (allConditions.length === 0) return [];
 
     // Find products that match the style categories and colors

@@ -33,18 +33,24 @@ export interface ProductRecommendation {
   tags?: string[];
   colors?: string[];
   sizes?: string[];
+  // Additional fields for enhanced recommendation logic
+  relevanceScore?: number;
+  matchingTags?: string[];
 }
 
 /**
  * Get product recommendations from Farfetch API based on style analysis
  * @param colors - Dominant colors from style analysis
  * @param styles - Style categories from style analysis
+ * @param gender - The detected gender from the image (male, female, or ambiguous)
+ * @param styleKeywords - Specific style keywords extracted from the analysis text
  * @returns Array of product recommendations
  */
 export async function getFarfetchRecommendations(
   colors: string[],
   styles: string[],
-  gender: string = "ambiguous" // Add gender parameter with default 'ambiguous'
+  gender: string = "ambiguous",
+  styleKeywords: string[] = []
 ): Promise<ProductRecommendation[]> {
   try {
     // Use the Apify dataset URL directly
@@ -150,24 +156,40 @@ export async function getFarfetchRecommendations(
       };
     });
     
-    // Calculate relevance score for each product
+    // Calculate relevance score for each product using both styles and specific keywords
     const productsWithRelevance = productsWithTags.map(item => {
-      // Count matching tags
+      // Get text content to search through
+      const itemText = `${item.name || ''} ${item.description || ''}`.toLowerCase();
+      
+      // Count matching style tags
       const matchingTags = normalizedStyles.filter(style => 
         item.generatedTags.some((tag: string) => tag.includes(style) || style.includes(tag))
       );
       
-      // Calculate relevance score based on matching tags count
-      const relevanceScore = matchingTags.length;
+      // Count matching specific keywords from style analysis
+      let keywordMatches: string[] = [];
+      if (styleKeywords.length > 0) {
+        keywordMatches = styleKeywords.filter(keyword => 
+          itemText.includes(keyword.toLowerCase())
+        );
+      }
+      
+      // Calculate combined relevance score (style matches + keyword matches)
+      // Keywords have higher weight as they're more specific
+      const relevanceScore = matchingTags.length + (keywordMatches.length * 2);
+      
+      // Track all matching terms
+      const allMatches = [...matchingTags, ...keywordMatches];
       
       return {
         ...item,
         relevanceScore,
-        matchingTags
+        matchingTags: allMatches,
+        keywordMatches
       };
     });
     
-    // Filter products to only include those with at least one matching tag
+    // Filter products to include those with either matching tags or keywords
     let relevantProducts = productsWithRelevance.filter(item => item.relevanceScore > 0);
     
     // Apply gender filtering if requested (not ambiguous)
@@ -206,6 +228,9 @@ export async function getFarfetchRecommendations(
       tags: item.matchingTags && item.matchingTags.length > 0 ? item.matchingTags : styles,
       colors: colors,
       sizes: item.sizes || ['S', 'M', 'L'],
+      // Include relevance data in the recommendation
+      relevanceScore: item.relevanceScore || 0,
+      matchingTags: item.matchingTags || []
     }));
     
     console.log(`Found ${recommendations.length} product recommendations from Apify dataset`);
