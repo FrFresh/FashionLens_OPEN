@@ -12,6 +12,8 @@ import {
   setLastUploadedImage, 
   analyzeLastUploadedImage 
 } from "./services/styleAnalysis";
+import { getFarfetchRecommendations } from './services/farfetchApi';
+import { getAsosRecommendations } from './services/asosApi';
 
 // Ensure uploads directory exists
 const uploadsDir = path.join(process.cwd(), 'uploads');
@@ -173,6 +175,120 @@ export function registerRoutes(app: Express): Server {
         colorPalette: [],
         fit: "Error during analysis",
         aesthetic: "Error during analysis"
+      });
+    }
+  });
+
+  // Get product recommendations based on colors, style categories, and gender
+  app.get("/api/recommendations", async (req, res) => {
+    try {
+      // Extract query parameters
+      const colors = req.query['colors[]'] 
+        ? Array.isArray(req.query['colors[]']) 
+          ? req.query['colors[]'] as string[] 
+          : [req.query['colors[]'] as string]
+        : [];
+        
+      const categories = req.query['categories[]']
+        ? Array.isArray(req.query['categories[]']) 
+          ? req.query['categories[]'] as string[]
+          : [req.query['categories[]'] as string]
+        : [];
+      
+      const gender = req.query.gender as string || 'ambiguous';
+      
+      console.log(`Fetching recommendations with: colors=${colors.join(',')}, categories=${categories.join(',')}, gender=${gender}`);
+      
+      if (colors.length === 0 && categories.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: "At least one color or style category is required",
+          recommendations: []
+        });
+      }
+      
+      // Array to hold all product recommendations
+      let allRecommendations = [];
+      
+      // 1. First fetch from Farfetch (up to 3 products)
+      try {
+        console.log("Fetching recommendations from Farfetch...");
+        const farfetchRecommendations = await getFarfetchRecommendations(colors, categories, gender);
+        
+        if (farfetchRecommendations.length > 0) {
+          console.log(`Found ${farfetchRecommendations.length} recommendations from Farfetch`);
+          allRecommendations.push(...farfetchRecommendations);
+        }
+      } catch (farfetchError) {
+        console.error("Error fetching from Farfetch:", farfetchError);
+      }
+      
+      // 2. Then fetch from ASOS (up to 3 products)
+      try {
+        console.log("Fetching recommendations from ASOS...");
+        const asosRecommendations = await getAsosRecommendations(colors, categories, gender);
+        
+        if (asosRecommendations.length > 0) {
+          console.log(`Found ${asosRecommendations.length} recommendations from ASOS`);
+          allRecommendations.push(...asosRecommendations);
+        }
+      } catch (asosError) {
+        console.error("Error fetching from ASOS:", asosError);
+      }
+      
+      // 3. If both APIs returned no results, try the database
+      if (allRecommendations.length === 0) {
+        console.log("No API results, searching database...");
+        
+        // Create conditions for both colors and categories
+        const colorConditions = colors.map(color => like(products.colors, `%${color}%`));
+        const categoryConditions = categories.flatMap(category => {
+          const words = category.split(/\s+/);
+          return words.map(word => like(products.tags, `%${word}%`));
+        });
+        
+        // Combine all conditions
+        const allConditions = [...colorConditions, ...categoryConditions];
+        
+        if (allConditions.length > 0) {
+          // Find products that match the style categories and colors
+          const dbProducts = await db
+            .select()
+            .from(products)
+            .where(or(...allConditions))
+            .limit(6);
+          
+          if (dbProducts && dbProducts.length > 0) {
+            console.log(`Found ${dbProducts.length} matching products in database`);
+            
+            // Format the recommendations
+            allRecommendations = dbProducts.map(product => ({
+              id: product.id,
+              name: product.name,
+              brand: product.brand,
+              price: product.price,
+              imageUrl: product.imageUrl,
+              description: product.description || "No description available",
+              tags: categories,
+              colors: colors
+            }));
+          }
+        }
+      }
+      
+      // Return the recommendations (up to 6)
+      res.json({
+        success: true,
+        message: `Found ${allRecommendations.length} product recommendations`,
+        recommendations: allRecommendations.slice(0, 6)
+      });
+      
+    } catch (error: any) {
+      console.error("Error fetching product recommendations:", error);
+      res.status(500).json({
+        success: false,
+        message: error.message || "Failed to fetch product recommendations",
+        recommendations: []
       });
     }
   });
