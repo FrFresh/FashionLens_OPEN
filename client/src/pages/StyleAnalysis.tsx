@@ -11,6 +11,7 @@ interface ClassicStyleAnalysis {
   styleCategories: string[];
   recommendations: any[];
   detailedAnalysis?: string; // Added for the narrative style analysis
+  styleKeywords?: string[]; // Added for precise keyword extraction
 }
 
 interface FormattedStyleAnalysis {
@@ -369,6 +370,26 @@ export default function StyleAnalysis() {
                     ))}
                   </div>
                 </div>
+                
+                {/* Display extracted style keywords */}
+                {classicAnalysisResult.styleKeywords && classicAnalysisResult.styleKeywords.length > 0 && (
+                  <div>
+                    <h3 className="font-medium mb-2">Style Keywords</h3>
+                    <div className="flex flex-wrap gap-2">
+                      {classicAnalysisResult.styleKeywords.map((keyword: string, index: number) => (
+                        <span
+                          key={index}
+                          className="px-3 py-1 bg-primary/10 text-primary rounded-full text-sm"
+                        >
+                          {keyword}
+                        </span>
+                      ))}
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-2">
+                      These precise keywords are extracted from your style assessment and will be used to find more relevant product recommendations.
+                    </p>
+                  </div>
+                )}
 
                 <div>
                   <h3 className="font-medium mb-4">Recommended Items</h3>

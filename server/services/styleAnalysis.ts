@@ -7,12 +7,146 @@ import * as path from 'path';
 import { getFarfetchRecommendations, ProductRecommendation } from './farfetchApi';
 import { getAsosRecommendations } from './asosApi';
 
+/**
+ * Extracts meaningful style keywords from a detailed style assessment text
+ * @param text - The detailed style analysis text
+ * @returns An array of 5-7 clean keywords or phrases for product searching
+ */
+export function extractStyleKeywords(text: string): string[] {
+  try {
+    if (!text || typeof text !== 'string') {
+      console.error('Invalid text input for keyword extraction');
+      return [];
+    }
+    
+    // Split text into paragraphs for better context understanding
+    const paragraphs = text.split('\n\n').filter(Boolean);
+    if (paragraphs.length === 0) return [];
+    
+    // Common clothing items and features to look for 
+    const clothingItems = [
+      'dress', 'shirt', 'blouse', 'jacket', 'blazer', 'coat', 'sweater', 'cardigan',
+      'pants', 'trousers', 'jeans', 'chinos', 'shorts', 'skirt', 'top', 't-shirt', 
+      'hoodie', 'sweatshirt', 'vest', 'suit', 'tuxedo', 'gown', 'jumpsuit', 'romper'
+    ];
+    
+    const fabricTypes = [
+      'cotton', 'silk', 'linen', 'wool', 'cashmere', 'tweed', 'denim', 'leather',
+      'suede', 'velvet', 'satin', 'chiffon', 'knit', 'jersey', 'fleece', 'polyester', 
+      'nylon', 'twill', 'corduroy', 'mesh', 'lace'
+    ];
+    
+    const styleAdjectives = [
+      'structured', 'fitted', 'oversized', 'loose', 'tailored', 'slim', 'relaxed',
+      'boxy', 'cropped', 'flared', 'straight', 'wide-leg', 'skinny', 'high-waisted',
+      'distressed', 'vintage', 'modern', 'formal', 'casual', 'bohemian', 'minimalist',
+      'classic', 'streetwear', 'avant-garde', 'sporty', 'preppy', 'elegant'
+    ];
+    
+    // Regular expressions for finding specific style elements
+    const patternDetectors = [
+      // Look for descriptive combinations like "tailored trousers" or "structured blazer"
+      new RegExp(`(${styleAdjectives.join('|')})\\s+(${clothingItems.join('|')})`, 'gi'),
+      
+      // Look for fabric type combinations like "silk blouse" or "leather jacket"
+      new RegExp(`(${fabricTypes.join('|')})\\s+(${clothingItems.join('|')})`, 'gi'),
+      
+      // Look for standalone distinctive style words
+      new RegExp(`\\b(${[...styleAdjectives, ...fabricTypes].join('|')})\\b`, 'gi'),
+      
+      // Look for descriptive phrases with color
+      /(\w+)\s(print|pattern|motif|stripe|check|plaid|dot)/gi,
+      
+      // Look for silhouette descriptions
+      /(silhouette|profile|line|shape|form)\b.{1,30}(create|define|establish|showcase|feature)/gi
+    ];
+    
+    // Collect matches from different pattern detectors
+    let allMatches: string[] = [];
+    
+    // Process each pattern against the text
+    patternDetectors.forEach(pattern => {
+      const matches = text.match(pattern) || [];
+      if (matches.length > 0) {
+        allMatches = [...allMatches, ...matches];
+      }
+    });
+    
+    // Process the text to extract 'noun with adjective' phrases
+    const sentences = text.replace(/\n/g, ' ').split(/[.!?]+/).filter(Boolean);
+    
+    sentences.forEach(sentence => {
+      const words = sentence.trim().split(/\s+/);
+      
+      // Look for important phrases in windows of 2-3 words
+      for (let i = 0; i < words.length - 1; i++) {
+        const twoWordPhrase = `${words[i]} ${words[i+1]}`.toLowerCase();
+        
+        // Check if it contains any clothing item or style term
+        const containsRelevantTerm = [...clothingItems, ...fabricTypes, ...styleAdjectives]
+          .some(term => twoWordPhrase.includes(term.toLowerCase()));
+          
+        if (containsRelevantTerm && !allMatches.includes(twoWordPhrase)) {
+          allMatches.push(twoWordPhrase);
+        }
+        
+        // Also check three-word phrases if possible
+        if (i < words.length - 2) {
+          const threeWordPhrase = `${words[i]} ${words[i+1]} ${words[i+2]}`.toLowerCase();
+          const containsRelevantTermThree = [...clothingItems, ...fabricTypes, ...styleAdjectives]
+            .some(term => threeWordPhrase.includes(term.toLowerCase()));
+            
+          if (containsRelevantTermThree && !allMatches.includes(threeWordPhrase)) {
+            allMatches.push(threeWordPhrase);
+          }
+        }
+      }
+    });
+    
+    // Clean up matches
+    const cleanedMatches = allMatches
+      .map(match => match.trim().toLowerCase())
+      // Filter out too short or too long phrases
+      .filter(match => match.length > 3 && match.length < 30)
+      // Deduplicate
+      .filter((match, index, self) => 
+        self.indexOf(match) === index &&
+        // Remove matches that are substrings of other matches
+        !self.some((other, otherIndex) => 
+          index !== otherIndex && 
+          other.includes(match) && 
+          other.length > match.length
+        )
+      )
+      // Sort by length (shorter is generally better for search keywords)
+      .sort((a, b) => a.length - b.length);
+    
+    // Take the 5-7 best matches
+    const result = cleanedMatches.slice(0, 7);
+    
+    // If we couldn't extract enough meaningful keywords, add general style keywords
+    if (result.length < 5) {
+      const generalStyle = styleAdjectives
+        .filter(style => text.toLowerCase().includes(style.toLowerCase()))
+        .slice(0, 7 - result.length);
+      
+      return [...result, ...generalStyle];
+    }
+    
+    return result;
+  } catch (error) {
+    console.error('Error in extractStyleKeywords:', error);
+    return [];
+  }
+}
+
 // Define types for style analysis
 interface StyleAnalysisResult {
   dominantColors: string[];
   styleCategories: string[];
   recommendations: any[];
   detailedAnalysis?: string; // Added to store the full text analysis
+  styleKeywords?: string[]; // Added to store extracted style keywords for more precise matching
 }
 
 interface StyleAnalysisFormatted {
@@ -285,6 +419,11 @@ IMPORTANT: Your response should be in plain text paragraphs only - no headings, 
       styleCategories = ['contemporary']; // Fallback if no style categories detected
     }
 
+    // Extract more specific style keywords from the detailed analysis text
+    console.log("Extracting precise style keywords from detailed analysis...");
+    const styleKeywords = extractStyleKeywords(analysis);
+    console.log("Extracted style keywords:", styleKeywords);
+    
     // Get recommendations based on both colors, style categories, and gender
     const recommendations = await getRecommendations(dominantColors, styleCategories, detectedGender);
 
@@ -292,8 +431,9 @@ IMPORTANT: Your response should be in plain text paragraphs only - no headings, 
       dominantColors,
       styleCategories,
       recommendations,
-      // Add the full textual analysis
-      detailedAnalysis: analysis
+      // Add the full textual analysis and extracted keywords
+      detailedAnalysis: analysis,
+      styleKeywords
     };
 
   } catch (error: any) {
