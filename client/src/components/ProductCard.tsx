@@ -36,13 +36,24 @@ export default function ProductCard({ product }: ProductCardProps) {
             alt={product.name}
             className="w-full h-full object-cover transition-transform hover:scale-105 duration-200"
             onError={(e) => {
-              // If image fails to load, replace with placeholder
-              const target = e.target as HTMLImageElement;
-              console.log(`Product image failed to load: ${target.src}`);
-              // Use a reliable placeholder service
-              target.src = `https://placehold.co/600x400/e2e8f0/1e293b?text=${encodeURIComponent(product.brand || 'Product')}`;
-              // Remove hover effect for placeholder
-              target.classList.remove('hover:scale-105');
+              // Import the handleImageError function from utils
+              import('../utils/imageHelpers')
+                .then(module => {
+                  // Use the handleImageError function from the module
+                  module.handleImageError(e, {
+                    backupImageUrls: product.backupImageUrls as string[] | undefined,
+                    backupImageUrl: product.backupImageUrl as string | undefined
+                  });
+                })
+                .catch(() => {
+                  // Fallback if import fails
+                  const target = e.target as HTMLImageElement;
+                  console.log(`Product image failed to load: ${target.src}`);
+                  // Use a reliable placeholder service
+                  target.src = `https://placehold.co/600x400/e2e8f0/1e293b?text=${encodeURIComponent(product.brand || 'Product')}`;
+                  // Remove hover effect for placeholder
+                  target.classList.remove('hover:scale-105');
+                });
             }}
           />
         </ImageWrapper>

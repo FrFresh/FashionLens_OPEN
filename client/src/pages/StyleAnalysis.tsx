@@ -413,13 +413,22 @@ export default function StyleAnalysis() {
                                       alt={product.name}
                                       className="object-cover absolute inset-0 w-full h-full transition-transform hover:scale-110 duration-200"
                                       onError={(e) => {
-                                        // If image fails to load, replace with placeholder
-                                        const target = e.target as HTMLImageElement;
-                                        console.log(`Image failed to load: ${target.src}`);
-                                        // Use a reliable placeholder service
-                                        target.src = `https://placehold.co/300x400/e2e8f0/1e293b?text=${encodeURIComponent(product.brand)}`;
-                                        // Remove hover effect for placeholder
-                                        target.classList.remove('hover:scale-110');
+                                        // Import the handleImageError function from utils
+                                        import('../utils/imageHelpers')
+                                          .then(module => {
+                                            // Use the handleImageError function from the module
+                                            module.handleImageError(e, {
+                                              backupImageUrls: product.backupImageUrls,
+                                              backupImageUrl: product.backupImageUrl
+                                            });
+                                          })
+                                          .catch(() => {
+                                            // Fallback if import fails
+                                            const target = e.target as HTMLImageElement;
+                                            console.log(`Image failed to load: ${target.src}`);
+                                            target.src = `https://placehold.co/300x400/e2e8f0/1e293b?text=${encodeURIComponent(product.brand)}`;
+                                            target.classList.remove('hover:scale-110');
+                                          });
                                       }}
                                     />
                                   ) : (

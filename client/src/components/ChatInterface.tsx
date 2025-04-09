@@ -14,6 +14,8 @@ interface Product {
   description: string;
   imageUrl: string;
   productUrl?: string; // URL to the product page
+  backupImageUrl?: string; // Backup image URL to try if primary fails
+  backupImageUrls?: string[]; // Array of backup image URLs to try sequentially
   tags?: string[];
   colors?: string[];
   sizes?: string[];
@@ -88,13 +90,22 @@ export default function ChatInterface({ messages, setMessages }: ChatInterfacePr
                   alt={product.name}
                   className="absolute inset-0 w-full h-full object-cover transform hover:scale-105 transition-transform duration-200"
                   onError={(e) => {
-                    // If image fails to load, replace with placeholder
-                    const target = e.target as HTMLImageElement;
-                    console.log(`Image failed to load: ${target.src}`);
-                    // Use a reliable placeholder service
-                    target.src = `https://placehold.co/600x600/e2e8f0/1e293b?text=${encodeURIComponent(product.brand)}`;
-                    // Remove hover effect for placeholder
-                    target.classList.remove('hover:scale-105');
+                    // Import the handleImageError function from utils
+                    import('../utils/imageHelpers')
+                      .then(module => {
+                        // Use the handleImageError function from the module
+                        module.handleImageError(e, {
+                          backupImageUrls: product.backupImageUrls,
+                          backupImageUrl: product.backupImageUrl
+                        });
+                      })
+                      .catch(() => {
+                        // Fallback if import fails
+                        const target = e.target as HTMLImageElement;
+                        console.log(`Image failed to load: ${target.src}`);
+                        target.src = `https://placehold.co/600x600/e2e8f0/1e293b?text=${encodeURIComponent(product.brand)}`;
+                        target.classList.remove('hover:scale-105');
+                      });
                   }}
                 />
               </a>
@@ -104,13 +115,22 @@ export default function ChatInterface({ messages, setMessages }: ChatInterfacePr
                 alt={product.name}
                 className="absolute inset-0 w-full h-full object-cover transform hover:scale-105 transition-transform duration-200"
                 onError={(e) => {
-                  // If image fails to load, replace with placeholder
-                  const target = e.target as HTMLImageElement;
-                  console.log(`Image failed to load: ${target.src}`);
-                  // Use a reliable placeholder service
-                  target.src = `https://placehold.co/600x600/e2e8f0/1e293b?text=${encodeURIComponent(product.brand)}`;
-                  // Remove hover effect for placeholder
-                  target.classList.remove('hover:scale-105');
+                  // Import the handleImageError function from utils
+                  import('../utils/imageHelpers')
+                    .then(module => {
+                      // Use the handleImageError function from the module
+                      module.handleImageError(e, {
+                        backupImageUrls: product.backupImageUrls,
+                        backupImageUrl: product.backupImageUrl
+                      });
+                    })
+                    .catch(() => {
+                      // Fallback if import fails
+                      const target = e.target as HTMLImageElement;
+                      console.log(`Image failed to load: ${target.src}`);
+                      target.src = `https://placehold.co/600x600/e2e8f0/1e293b?text=${encodeURIComponent(product.brand)}`;
+                      target.classList.remove('hover:scale-105');
+                    });
                 }}
               />
             )}

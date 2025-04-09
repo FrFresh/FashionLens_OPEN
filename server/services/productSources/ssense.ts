@@ -201,8 +201,19 @@ export class SSenseSource implements ProductSource {
         // Use the category segment already determined above
         const productUrl = `${this.baseUrl}/en-us/${gender === 'male' ? 'men' : 'women'}/${categorySegment}/${formattedBrand}/${formattedKeyword}-${formattedColor}-${productId}`;
         
-        // Construct a realistic SSENSE image URL (SSENSE has a standardized image URL format)
-        const imageUrl = `https://img.ssensemedia.com/images/b_white,c_lpad,g_center,h_1412,w_940/c_scale,h_960/f_auto,dpr_2.0/${productId}_1/ssense-${formattedBrand}-${formattedColor}-${formattedKeyword}.jpg`;
+        // Construct a more reliable SSENSE image URL
+        // Format is based on SSENSE's CDN pattern, but with more reliable parameters
+        // SSENSE typically uses the pattern: /b_white,c_lpad,g_center,h_XXX,w_YYY/c_scale/f_auto,dpr_Z/PRODUCTID_VIEW/
+        // We'll use a clean, non-progressive JPG format that most browsers can handle reliably
+        const imageUrl = `https://img.ssensemedia.com/image/upload/b_white,c_lpad,g_center,h_1412,w_940/q_90,f_jpg/${productId}_1.jpg`;
+        
+        // Alternative URLs to try if the main one fails:
+        const backupImageUrls = [
+          // JPG with different parameters
+          `https://img.ssensemedia.com/image/upload/w_940,q_90,f_jpg/${productId}_1.jpg`,
+          // Simpler URL pattern with just the product ID
+          `https://img.ssensemedia.com/images/${productId}_1.jpg`
+        ];
         
         placeholderRecommendations.push({
           id: productId,
@@ -210,7 +221,8 @@ export class SSenseSource implements ProductSource {
           brand: brand,
           price: `$${price}`,
           description: `${brand} ${keyword} in ${mainColor}. ${categories.map(c => c.charAt(0).toUpperCase() + c.slice(1)).join(' ')} design with premium materials and expert craftsmanship.`,
-          imageUrl: imageUrl,
+          imageUrl: imageUrl, // Primary image URL
+          backupImageUrls: backupImageUrls, // Array of backup images to try if primary fails
           productUrl: productUrl,
           tags: [keyword, ...categories, brand.toLowerCase(), mainColor],
           colors: [mainColor],

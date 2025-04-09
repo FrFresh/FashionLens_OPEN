@@ -29,13 +29,17 @@ export interface ProductRecommendation {
   brand: string;
   price: string;
   description: string;
-  imageUrl: string;
+  imageUrl: string; // Primary image URL - must be full, absolute URL
+  productUrl?: string; // URL to the product page on the retailer's website
+  backupImageUrl?: string; // Backup image URL if primary fails
+  backupImageUrls?: string[]; // Array of backup image URLs to try sequentially
   tags?: string[];
   colors?: string[];
   sizes?: string[];
   // Additional fields for enhanced recommendation logic
   relevanceScore?: number;
   matchingTags?: string[];
+  source?: string; // Source platform (SSENSE, Zalando, etc.)
 }
 
 /**

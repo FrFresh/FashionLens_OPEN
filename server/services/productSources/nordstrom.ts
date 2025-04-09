@@ -224,14 +224,34 @@ export class NordstromSource implements ProductSource {
         const priceVariation = isLuxury ? 200 : 50;
         const price = basePrice + Math.floor(Math.random() * priceVariation);
         
+        // Create product ID based on index
+        const productId = 30000 + i;
+        
+        // Construct primary image URL for Nordstrom using their CDN format
+        const primaryImageUrl = `https://n.nordstrommedia.com/id/sr_${productId}.jpg`;
+        
+        // Create backup image URLs using different Nordstrom CDN patterns for reliability
+        const backupImageUrls = [
+          // Media API format with configurable parameters
+          `https://media.nordstrom.com/images/store/product/${productId}?h=780&w=600&quality=90`,
+          // Alternate CDN format
+          `https://n.nordstrommedia.com/ImageGallery/store/product/${productId}?h=780&w=600`,
+          // Legacy format (sometimes still works)
+          `https://n.nordstrommedia.com/id/${productId}.jpeg`
+        ];
+        
+        // Product URL with SEO-friendly format
+        const productUrl = `${this.baseUrl}/s/${brand.toLowerCase().replace(/\s+/g, '-')}-${keyword.toLowerCase().replace(/\s+/g, '-')}-${productId}?color=${encodeURIComponent(mainColor)}`;
+
         placeholderRecommendations.push({
-          id: 30000 + i,
+          id: productId,
           name: `${brand} ${mainColor.charAt(0).toUpperCase() + mainColor.slice(1)} ${keyword.charAt(0).toUpperCase() + keyword.slice(1)}`,
           brand: brand,
           price: `$${price}`,
           description: `${categories.join(' ')} ${keyword} in ${mainColor} by ${brand}. Perfect for creating a ${isLuxury ? 'sophisticated' : 'casual'} look.`,
-          imageUrl: `https://example.com/placeholder-${keyword}.jpg`,
-          productUrl: `${url}#${keyword}`,
+          imageUrl: primaryImageUrl, // Primary image URL
+          backupImageUrls: backupImageUrls, // Array of backup images to try if primary fails
+          productUrl: productUrl,
           tags: [keyword, ...categories],
           colors: [mainColor],
           sizes: ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL'],
