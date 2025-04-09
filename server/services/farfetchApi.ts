@@ -53,10 +53,33 @@ export async function getFarfetchRecommendations(
   styleKeywords: string[] = []
 ): Promise<ProductRecommendation[]> {
   try {
-    // Use the Apify dataset URL directly
-    const apiUrl = 'https://api.apify.com/v2/datasets/G5LLLUpwKDFqgCkAG/items?format=json';
+    // Use the Apify dataset URL with query parameters based on keywords and styles
+    let apiUrl = 'https://api.apify.com/v2/datasets/G5LLLUpwKDFqgCkAG/items?format=json';
     
-    console.log(`Fetching fashion products from Apify dataset`);
+    // If we have styleKeywords, use them to construct a more specific query
+    // This ensures each analysis gets fresh results based on the extracted keywords
+    if (styleKeywords.length > 0 || styles.length > 0) {
+      console.log("Building dynamic query for Farfetch dataset based on extracted keywords and styles");
+      
+      // Combine all search terms (prioritize keywords as they're more specific)
+      const searchTerms = [...styleKeywords, ...styles].filter(Boolean);
+      
+      // Use the most specific 2-3 terms to avoid overly restrictive queries
+      const queryTerms = searchTerms.slice(0, 3);
+      
+      if (queryTerms.length > 0) {
+        // Create a filter query parameter 
+        const filterQuery = `&filter={"$or":[${queryTerms.map(term => 
+          `{"name":{"$regex":"${term}","$options":"i"}},` +
+          `{"description":{"$regex":"${term}","$options":"i"}}`
+        ).join(',')}]}`;
+        
+        apiUrl += filterQuery;
+        console.log(`Using dynamic query URL: ${apiUrl.substring(0, 100)}...`);
+      }
+    }
+    
+    console.log(`Fetching fashion products from Farfetch dataset with dynamic query`);
     const response = await fetch(apiUrl);
     
     if (!response.ok) {

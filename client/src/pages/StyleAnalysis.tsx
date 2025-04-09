@@ -425,14 +425,34 @@ export default function StyleAnalysis() {
                                 )}
                                 {product.tags && product.tags.length > 0 && (
                                   <div className="flex flex-wrap gap-1 mt-2">
-                                    {product.tags.map((tag: string, tagIndex: number) => (
-                                      <span
-                                        key={tagIndex}
-                                        className="px-2 py-0.5 bg-secondary rounded-full text-xs"
-                                      >
-                                        {tag}
-                                      </span>
-                                    ))}
+                                    {product.tags.map((tag: string, tagIndex: number) => {
+                                      // Check if this is a keyword tag with specific format
+                                      const isKeywordMatch = tag.startsWith('keyword:');
+                                      const tagText = isKeywordMatch ? tag.replace('keyword:', '') : tag;
+                                      
+                                      return (
+                                        <span
+                                          key={tagIndex}
+                                          className={`px-2 py-0.5 rounded-full text-xs ${
+                                            isKeywordMatch 
+                                              ? 'bg-primary/20 text-primary font-medium' 
+                                              : 'bg-secondary'
+                                          }`}
+                                          title={isKeywordMatch ? 'Matched keyword' : 'Style category'}
+                                        >
+                                          {tagText}
+                                        </span>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+                                
+                                {/* Show relevance score if available */}
+                                {product.relevanceScore > 0 && (
+                                  <div className="mt-2">
+                                    <span className="text-xs text-muted-foreground">
+                                      Relevance match: {product.relevanceScore}
+                                    </span>
                                   </div>
                                 )}
                               </div>
