@@ -1,0 +1,185 @@
+import fetch from 'node-fetch';
+import { ProductRecommendation, ProductSource, ProductSourceOptions } from './types';
+
+/**
+ * SSENSE product source implementation
+ * Uses structured URL patterns to fetch editorial fashion items
+ */
+export class SSenseSource implements ProductSource {
+  name = 'ssense';
+  baseUrl = 'https://www.ssense.com';
+  maxResults = 3;
+  
+  constructor(options?: ProductSourceOptions) {
+    if (options?.baseUrl) this.baseUrl = options.baseUrl;
+    if (options?.maxResults) this.maxResults = options.maxResults;
+  }
+  
+  /**
+   * Check if SSENSE is available by making a simple request
+   */
+  async isAvailable(): Promise<boolean> {
+    try {
+      // Simple HEAD request to check if SSENSE is available
+      // Set a timeout for the fetch request
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000);
+      
+      const response = await fetch(`${this.baseUrl}/en-us`, {
+        method: 'HEAD',
+        signal: controller.signal
+      });
+      
+      clearTimeout(timeoutId);
+      
+      return response.ok;
+    } catch (error) {
+      console.error(`[SSenseSource] isAvailable check failed:`, error);
+      return false;
+    }
+  }
+  
+  /**
+   * Construct a SSENSE URL based on search parameters
+   */
+  private constructSSenseUrl(
+    styleKeywords: string[],
+    styleCategories: string[],
+    colors: string[],
+    gender: string
+  ): string {
+    // Determine gender segment
+    let genderSegment = '';
+    if (gender === 'male') {
+      genderSegment = 'men';
+    } else if (gender === 'female') {
+      genderSegment = 'women';
+    } else {
+      // Default to the gender that's most likely to have the requested items
+      // For certain items like dresses, default to women's section
+      const femaleItems = ['dress', 'skirt', 'blouse', 'gown', 'heels'];
+      const maleItems = ['suit', 'tie', 'briefcase', 'monk'];
+      
+      if (styleKeywords.some(kw => femaleItems.some(item => kw.includes(item)))) {
+        genderSegment = 'women';
+      } else if (styleKeywords.some(kw => maleItems.some(item => kw.includes(item)))) {
+        genderSegment = 'men';
+      } else {
+        // If no specific gender cues, default to men's
+        genderSegment = 'men';
+      }
+    }
+    
+    // Determine category segment based on keywords
+    let categorySegment = 'clothing';
+    const shoeKeywords = ['shoes', 'sneakers', 'boots', 'footwear', 'heels', 'sandals'];
+    const accessoryKeywords = ['bag', 'wallet', 'jewelry', 'watch', 'sunglasses', 'scarf', 'hat'];
+    
+    if (styleKeywords.some(kw => shoeKeywords.some(item => kw.includes(item)))) {
+      categorySegment = 'shoes';
+    } else if (styleKeywords.some(kw => accessoryKeywords.some(item => kw.includes(item)))) {
+      categorySegment = 'accessories';
+    }
+    
+    // Build the base URL with gender and category
+    let url = `${this.baseUrl}/en-us/${genderSegment}/${categorySegment}`;
+    
+    // Add color filter if available
+    if (colors.length > 0) {
+      // Map color names to SSENSE color filters
+      const colorMap: Record<string, string> = {
+        'black': 'black',
+        'white': 'white',
+        'blue': 'blue',
+        'red': 'red',
+        'green': 'green',
+        'yellow': 'yellow',
+        'orange': 'orange',
+        'purple': 'purple',
+        'pink': 'pink',
+        'brown': 'brown',
+        'gray': 'grey',
+        'grey': 'grey',
+        'beige': 'beige',
+        'silver': 'silver',
+        'gold': 'gold',
+        'ivory': 'white',
+        'navy': 'blue',
+        'burgundy': 'red',
+        'teal': 'blue',
+        'olive': 'green',
+        'cream': 'white',
+        'khaki': 'beige'
+      };
+      
+      // Find the first matching color in our map
+      for (const color of colors) {
+        const normalizedColor = color.toLowerCase();
+        if (colorMap[normalizedColor]) {
+          url += `?f_color=${colorMap[normalizedColor]}`;
+          break;
+        }
+      }
+    }
+    
+    console.log(`[SSenseSource] Constructed URL: ${url}`);
+    return url;
+  }
+  
+  /**
+   * Fetch products from SSENSE based on the style analysis
+   */
+  async fetchProducts(
+    styleKeywords: string[],
+    styleCategories: string[],
+    colors: string[],
+    gender: string
+  ): Promise<ProductRecommendation[]> {
+    try {
+      console.log(`[SSenseSource] Fetching products for keywords: ${styleKeywords.join(', ')}`);
+      
+      // Construct the appropriate SSENSE URL based on search parameters
+      const url = this.constructSSenseUrl(styleKeywords, styleCategories, colors, gender);
+      
+      // For now, since we can't easily scrape dynamically, we'll return placeholder data
+      // In a real implementation, this would use a scraper to fetch actual products
+      console.log(`[SSenseSource] NOTE: Using placeholder data as real scraping would require additional setup`);
+      
+      // Generate placeholder recommendations using keywords and categories
+      const placeholderRecommendations: ProductRecommendation[] = [];
+      
+      // Try to create placeholders based on most specific keywords
+      const specificKeywords = styleKeywords.filter(kw => kw.length > 3);
+      const primaryKeywords = specificKeywords.length > 0 ? specificKeywords : styleKeywords;
+      
+      // Create placeholders for each keyword, up to maxResults
+      for (let i = 0; i < Math.min(primaryKeywords.length, this.maxResults); i++) {
+        const keyword = primaryKeywords[i];
+        const categories = styleCategories.length > 0 ? styleCategories : ['contemporary'];
+        const mainColor = colors.length > 0 ? colors[0] : 'black';
+        
+        placeholderRecommendations.push({
+          id: 10000 + i,
+          name: `SSENSE ${keyword.charAt(0).toUpperCase() + keyword.slice(1)}`,
+          brand: `SSENSE Exclusive`,
+          price: `$${Math.floor(Math.random() * 500) + 100}`,
+          description: `Stylish ${keyword} in ${mainColor} with a ${categories[0]} aesthetic`,
+          imageUrl: `https://example.com/placeholder-${keyword}.jpg`,
+          productUrl: `${url}#${keyword}`,
+          tags: [keyword, ...categories],
+          colors: [mainColor],
+          sizes: ['S', 'M', 'L', 'XL'],
+          relevanceScore: 5, // Base relevance score
+          matchingTags: [`keyword:${keyword}`],
+          source: this.name
+        });
+      }
+      
+      return placeholderRecommendations;
+      
+    } catch (error) {
+      console.error(`[SSenseSource] Error fetching SSENSE products:`, error);
+      return [];
+    }
+  }
+}

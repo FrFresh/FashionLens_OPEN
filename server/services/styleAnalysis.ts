@@ -4,8 +4,8 @@ import { products } from "@db/schema";
 import { like, or } from "drizzle-orm";
 import * as fs from 'fs';
 import * as path from 'path';
-import { getFarfetchRecommendations, ProductRecommendation } from './farfetchApi';
-import { getAsosRecommendations } from './asosApi';
+import { fetchProducts } from './fetchProducts';
+import { ProductRecommendation } from './productSources/types';
 
 /**
  * Extracts fashion-specific keywords from a detailed style assessment text using NLP-inspired techniques
@@ -549,106 +549,34 @@ async function getRecommendations(
     if (colors.length > 0) console.log(`- Colors: ${colors.join(', ')}`);
     console.log(`- Gender: ${gender}`);
 
-    // Array to hold all product recommendations
-    let allRecommendations: ProductRecommendation[] = [];
-
-    // 1. First fetch from Farfetch Apify dataset (up to 3 products)
-    try {
-      console.log("Attempting to fetch product recommendations from Farfetch Apify dataset");
-      // Pass styleKeywords as additional filtering parameter
-      const farfetchRecommendations = await getFarfetchRecommendations(colors, categories, gender, styleKeywords);
-      
-      if (farfetchRecommendations.length > 0) {
-        console.log(`Found ${farfetchRecommendations.length} recommendations from Farfetch dataset`);
-        allRecommendations = [...allRecommendations, ...farfetchRecommendations];
-      } else {
-        console.log("No recommendations found from Farfetch dataset");
-      }
-    } catch (farfetchError) {
-      console.error("Error with Farfetch dataset:", farfetchError);
-    }
-
-    // 2. Then fetch from ASOS Apify dataset (up to 3 products)
-    try {
-      console.log("Attempting to fetch product recommendations from ASOS Apify dataset");
-      // Pass styleKeywords as additional filtering parameter
-      const asosRecommendations = await getAsosRecommendations(colors, categories, gender, styleKeywords);
-      
-      if (asosRecommendations.length > 0) {
-        console.log(`Found ${asosRecommendations.length} recommendations from ASOS dataset`);
-        allRecommendations = [...allRecommendations, ...asosRecommendations];
-      } else {
-        console.log("No recommendations found from ASOS dataset");
-      }
-    } catch (asosError) {
-      console.error("Error with ASOS dataset:", asosError);
-    }
-
-    // If we got products from either API, sort them by relevance score and return top 6
+    // 1. First try to get recommendations from all configured product sources
+    console.log("Attempting to fetch product recommendations from all available sources");
+    
+    // Use our new unified fetchProducts module (handles all product sources)
+    const maxResults = 6; // Limit to 6 total recommendations
+    const allRecommendations = await fetchProducts(
+      styleKeywords,
+      categories,
+      colors,
+      gender,
+      maxResults
+    );
+    
+    // Check if we got any recommendations from external sources
     if (allRecommendations.length > 0) {
-      // Log what we found to help with debugging
-      console.log(`Got ${allRecommendations.length} total recommendations to sort by relevance`);
-      console.log(`Search criteria: colors=${colors.join(',')} categories=${categories.join(',')} keywords=${styleKeywords.join(',')}`);
-      
-      // Recalculate relevance for each product to ensure freshness and consistency
-      const recommendationsWithUpdatedScores = allRecommendations.map(product => {
-        // Base relevance from the API source
-        let baseRelevance = product.relevanceScore || 0;
-        
-        // Calculate direct keyword matches (higher priority)
-        const keywordMatches = countKeywordMatches(product, styleKeywords);
-        
-        // Calculate category/style matches (secondary priority)
-        const categoryMatches = categories.filter(category => {
-          const productText = `${product.name} ${product.description} ${product.tags?.join(' ') || ''}`.toLowerCase();
-          return productText.includes(category.toLowerCase());
-        }).length;
-        
-        // Calculate color matches (tertiary priority)
-        const colorMatches = colors.filter(color => {
-          const productText = `${product.name} ${product.description} ${product.colors?.join(' ') || ''}`.toLowerCase();
-          return productText.includes(color.toLowerCase());
-        }).length;
-        
-        // Combine all scores with appropriate weights
-        const combinedScore = (keywordMatches * 3) + (categoryMatches * 2) + colorMatches + baseRelevance;
-        
-        // Log the product with its scores for debugging
-        if (combinedScore > 0) {
-          console.log(`Product "${product.name}" scores: keyword=${keywordMatches}, category=${categoryMatches}, color=${colorMatches}, total=${combinedScore}`);
-        }
-        
-        // Return product with updated relevance score
-        return {
-          ...product,
-          relevanceScore: combinedScore,
-          matchingTags: [
-            ...(product.matchingTags || []),
-            // Add explicit tags showing what matched
-            ...styleKeywords.filter(kw => 
-              `${product.name} ${product.description}`.toLowerCase().includes(kw.toLowerCase())
-            ).map(kw => `keyword:${kw}`)
-          ]
-        };
-      });
-      
-      // Sort by the updated relevance scores (highest first)
-      const sortedRecommendations = recommendationsWithUpdatedScores.sort((a, b) => 
-        (b.relevanceScore || 0) - (a.relevanceScore || 0)
-      );
-      
-      console.log(`Returning ${Math.min(sortedRecommendations.length, 6)} total API product recommendations (sorted by relevance)`);
+      console.log(`Found ${allRecommendations.length} recommendations from external product sources`);
       
       // Log the top products and their scores
-      sortedRecommendations.slice(0, 3).forEach((product, index) => {
-        console.log(`Top #${index+1}: "${product.name}" (score: ${product.relevanceScore})`);
+      console.log("Top ranked products from external sources:");
+      allRecommendations.slice(0, 3).forEach((product, index) => {
+        console.log(`#${index+1}: "${product.name}" from ${product.source} (score: ${product.relevanceScore})`);
       });
       
-      return sortedRecommendations.slice(0, 6);
+      return allRecommendations;
     }
 
-    // 3. If no API recommendations, fallback to local database
-    console.log("No API recommendations found, searching local database");
+    // 2. If no external API recommendations, fallback to local database
+    console.log("No external API recommendations found, searching local database");
     
     // Create conditions for colors, categories, and keywords
     const colorConditions = colors.map(color => like(products.colors, `%${color}%`));
@@ -683,7 +611,7 @@ async function getRecommendations(
       return [];
     }
     
-    // Calculate relevance scores for each database product using same logic as API products
+    // Calculate relevance scores for each database product
     const enhancedDatabaseProducts = matchingProducts.map(product => {
       // Calculate direct keyword matches (higher priority)
       const keywordMatches = styleKeywords.filter(keyword => {
@@ -765,7 +693,8 @@ async function getRecommendations(
       colors: colors,
       // Include relevance data for consistent handling
       relevanceScore: product.relevanceScore || 0,
-      matchingTags: product.matchingTags || []
+      matchingTags: product.matchingTags || [],
+      source: 'database'
     }));
 
   } catch (error) {
