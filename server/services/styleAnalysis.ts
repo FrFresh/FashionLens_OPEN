@@ -8,9 +8,9 @@ import { getFarfetchRecommendations, ProductRecommendation } from './farfetchApi
 import { getAsosRecommendations } from './asosApi';
 
 /**
- * Extracts meaningful style keywords from a detailed style assessment text
+ * Extracts fashion-specific keywords from a detailed style assessment text using NLP-inspired techniques
  * @param text - The detailed style analysis text
- * @returns An array of 5-7 clean keywords or phrases for product searching
+ * @returns An array of 5-7 fashion-specific keywords or phrases for product searching
  */
 export function extractStyleKeywords(text: string): string[] {
   try {
@@ -19,121 +19,179 @@ export function extractStyleKeywords(text: string): string[] {
       return [];
     }
     
-    // Split text into paragraphs for better context understanding
-    const paragraphs = text.split('\n\n').filter(Boolean);
-    if (paragraphs.length === 0) return [];
+    console.log("Starting advanced fashion keyword extraction...");
     
-    // Common clothing items and features to look for 
+    // Fashion-specific vocabulary - comprehensive lists for better matching
     const clothingItems = [
-      'dress', 'shirt', 'blouse', 'jacket', 'blazer', 'coat', 'sweater', 'cardigan',
-      'pants', 'trousers', 'jeans', 'chinos', 'shorts', 'skirt', 'top', 't-shirt', 
-      'hoodie', 'sweatshirt', 'vest', 'suit', 'tuxedo', 'gown', 'jumpsuit', 'romper'
+      // Upper body garments
+      'shirt', 'blouse', 'top', 't-shirt', 'tee', 'tank top', 'crop top', 'camisole', 'tunic',
+      'sweater', 'pullover', 'cardigan', 'hoodie', 'sweatshirt', 'turtleneck', 'vest', 'polo',
+      
+      // Outerwear
+      'jacket', 'blazer', 'coat', 'parka', 'puffer', 'trench coat', 'peacoat', 'overcoat', 
+      'windbreaker', 'bomber', 'denim jacket', 'leather jacket', 'poncho', 'cape',
+      
+      // Lower body garments
+      'pants', 'trousers', 'jeans', 'chinos', 'leggings', 'joggers', 'shorts', 'skirt', 
+      'mini skirt', 'midi skirt', 'maxi skirt', 'culottes', 'capri pants', 'slacks',
+      
+      // One-piece garments
+      'dress', 'jumpsuit', 'romper', 'playsuit', 'overall', 'gown', 'sundress', 'shift dress',
+      'bodycon dress', 'a-line dress', 'wrap dress', 'slip dress',
+      
+      // Formal wear
+      'suit', 'tuxedo', 'evening gown', 'cocktail dress', 'formal wear',
+      
+      // Accessories
+      'scarf', 'hat', 'cap', 'beanie', 'beret', 'gloves', 'belt', 'tie', 'bow tie', 'suspenders',
+      'socks', 'stockings', 'tights', 'handbag', 'purse', 'clutch', 'tote', 'backpack', 'wallet',
+      'watch', 'bracelet', 'necklace', 'earrings', 'ring', 'sunglasses', 'jewelry',
+      
+      // Footwear
+      'shoes', 'boots', 'sneakers', 'loafers', 'flats', 'heels', 'pumps', 'sandals', 'mules', 
+      'oxfords', 'brogues', 'slippers', 'espadrilles', 'stilettos'
     ];
     
     const fabricTypes = [
-      'cotton', 'silk', 'linen', 'wool', 'cashmere', 'tweed', 'denim', 'leather',
+      'cotton', 'silk', 'linen', 'wool', 'cashmere', 'tweed', 'denim', 'leather', 'faux leather',
       'suede', 'velvet', 'satin', 'chiffon', 'knit', 'jersey', 'fleece', 'polyester', 
-      'nylon', 'twill', 'corduroy', 'mesh', 'lace'
+      'nylon', 'twill', 'corduroy', 'mesh', 'lace', 'flannel', 'chambray', 'mohair',
+      'rayon', 'viscose', 'spandex', 'lycra', 'canvas', 'pleather', 'sequin', 'sherpa'
     ];
     
     const styleAdjectives = [
-      'structured', 'fitted', 'oversized', 'loose', 'tailored', 'slim', 'relaxed',
-      'boxy', 'cropped', 'flared', 'straight', 'wide-leg', 'skinny', 'high-waisted',
-      'distressed', 'vintage', 'modern', 'formal', 'casual', 'bohemian', 'minimalist',
-      'classic', 'streetwear', 'avant-garde', 'sporty', 'preppy', 'elegant'
+      // Fit & Cut
+      'fitted', 'slim-fit', 'loose', 'oversized', 'tailored', 'structured', 'relaxed', 'tight',
+      'boxy', 'cropped', 'high-waisted', 'low-rise', 'wide-leg', 'tapered', 'bootcut', 'flared',
+      'straight-leg', 'bell-bottomed', 'skinny', 'baggy', 'slim', 'form-fitting',
+      
+      // Texture & Appearance
+      'distressed', 'ripped', 'frayed', 'embellished', 'embroidered', 'patterned', 'textured',
+      'quilted', 'pleated', 'wrinkled', 'destroyed', 'patched', 'faded', 'washed', 'acid-washed',
+      'glossy', 'matte', 'shiny', 'iridescent', 'metallic',
+      
+      // Style & Design
+      'vintage', 'classic', 'contemporary', 'modern', 'retro', 'traditional', 'avant-garde',
+      'bohemian', 'boho', 'preppy', 'sporty', 'athleisure', 'minimalist', 'maximalist',
+      'elegant', 'luxurious', 'casual', 'formal', 'dressy', 'chic', 'edgy', 'grunge', 'punk',
+      'hip-hop', 'streetwear', 'urban', 'western', 'nautical', 'military', 'utility'
     ];
     
-    // Regular expressions for finding specific style elements
-    const patternDetectors = [
-      // Look for descriptive combinations like "tailored trousers" or "structured blazer"
-      new RegExp(`(${styleAdjectives.join('|')})\\s+(${clothingItems.join('|')})`, 'gi'),
-      
-      // Look for fabric type combinations like "silk blouse" or "leather jacket"
-      new RegExp(`(${fabricTypes.join('|')})\\s+(${clothingItems.join('|')})`, 'gi'),
-      
-      // Look for standalone distinctive style words
-      new RegExp(`\\b(${[...styleAdjectives, ...fabricTypes].join('|')})\\b`, 'gi'),
-      
-      // Look for descriptive phrases with color
-      /(\w+)\s(print|pattern|motif|stripe|check|plaid|dot)/gi,
-      
-      // Look for silhouette descriptions
-      /(silhouette|profile|line|shape|form)\b.{1,30}(create|define|establish|showcase|feature)/gi
+    const colors = [
+      'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'brown', 'gray', 'grey', 'black', 
+      'white', 'navy', 'teal', 'olive', 'maroon', 'beige', 'ivory', 'burgundy', 'coral', 'mint', 
+      'lavender', 'plum', 'turquoise', 'indigo', 'magenta', 'charcoal', 'khaki', 'mauve', 'ochre', 
+      'jade', 'salmon', 'tan', 'crimson', 'golden', 'silver'
     ];
     
-    // Collect matches from different pattern detectors
-    let allMatches: string[] = [];
+    // Fashion-specific patterns utilizing NLP-inspired techniques
+    const patterns = [
+      // Color + Clothing Item: "blue dress", "red sweater"
+      new RegExp(`\\b(${colors.join('|')})\\s+(${clothingItems.join('|')})\\b`, 'gi'),
+      
+      // Style + Clothing Item: "fitted blazer", "distressed jeans"
+      new RegExp(`\\b(${styleAdjectives.join('|')})\\s+(${clothingItems.join('|')})\\b`, 'gi'),
+      
+      // Fabric + Clothing Item: "leather jacket", "silk blouse"
+      new RegExp(`\\b(${fabricTypes.join('|')})\\s+(${clothingItems.join('|')})\\b`, 'gi'),
+      
+      // Color + Style + Clothing: "loose-fitting red dress" (regex to match variations)
+      new RegExp(`\\b(${styleAdjectives.join('|')})(?:[\\s-]+)(${colors.join('|')})\\s+(${clothingItems.join('|')})\\b`, 'gi'),
+      
+      // Color + Fabric + Clothing: "white cotton shirt" (regex to match variations)
+      new RegExp(`\\b(${colors.join('|')})\\s+(${fabricTypes.join('|')})\\s+(${clothingItems.join('|')})\\b`, 'gi'),
+      
+      // Standalone clothing items (with potential modifiers/descriptors that might appear with them)
+      new RegExp(`\\b(${clothingItems.join('|')})\\b`, 'gi')
+    ];
     
-    // Process each pattern against the text
-    patternDetectors.forEach(pattern => {
+    // Capture exactly matched fashion-specific phrases
+    let fashionPhrases: string[] = [];
+    
+    // Apply patterns to extract fashion-specific phrases
+    patterns.forEach(pattern => {
       const matches = text.match(pattern) || [];
-      if (matches.length > 0) {
-        allMatches = [...allMatches, ...matches];
-      }
+      fashionPhrases = [...fashionPhrases, ...matches];
     });
     
-    // Process the text to extract 'noun with adjective' phrases
-    const sentences = text.replace(/\n/g, ' ').split(/[.!?]+/).filter(Boolean);
+    // Break text into sentences for advanced context-aware parsing
+    const sentences = text.replace(/\n\n/g, '. ').split(/[.!?]+/).filter(Boolean);
     
+    // Special pattern detector for noun phrases surrounding clothing items
     sentences.forEach(sentence => {
-      const words = sentence.trim().split(/\s+/);
+      const normalized = sentence.trim().toLowerCase();
       
-      // Look for important phrases in windows of 2-3 words
-      for (let i = 0; i < words.length - 1; i++) {
-        const twoWordPhrase = `${words[i]} ${words[i+1]}`.toLowerCase();
-        
-        // Check if it contains any clothing item or style term
-        const containsRelevantTerm = [...clothingItems, ...fabricTypes, ...styleAdjectives]
-          .some(term => twoWordPhrase.includes(term.toLowerCase()));
+      // Skip sentences that don't contain clothing terms
+      if (!clothingItems.some(item => normalized.includes(item.toLowerCase()))) {
+        return;
+      }
+      
+      // Scan for noun phrases - groups of 2-4 words that contain at least one clothing item
+      const words = normalized.split(/\s+/);
+      
+      for (let i = 0; i < words.length; i++) {
+        // Try to find larger noun phrases - up to 4 words in length
+        for (let span = Math.min(4, words.length - i); span >= 2; span--) {
+          const phrase = words.slice(i, i + span).join(' ');
           
-        if (containsRelevantTerm && !allMatches.includes(twoWordPhrase)) {
-          allMatches.push(twoWordPhrase);
-        }
-        
-        // Also check three-word phrases if possible
-        if (i < words.length - 2) {
-          const threeWordPhrase = `${words[i]} ${words[i+1]} ${words[i+2]}`.toLowerCase();
-          const containsRelevantTermThree = [...clothingItems, ...fabricTypes, ...styleAdjectives]
-            .some(term => threeWordPhrase.includes(term.toLowerCase()));
-            
-          if (containsRelevantTermThree && !allMatches.includes(threeWordPhrase)) {
-            allMatches.push(threeWordPhrase);
+          // Check if this phrase contains a fashion element and doesn't contain generic terms
+          const hasFashionTerm = 
+            clothingItems.some(item => phrase.includes(item.toLowerCase())) ||
+            (fabricTypes.some(fabric => phrase.includes(fabric.toLowerCase())) && 
+             styleAdjectives.some(style => phrase.includes(style.toLowerCase())));
+          
+          // Skip generic phrases that don't have specific fashion relevance
+          const isGenericPhrase = /\b(a|an|the|with|and|or|this|that|these|those|there|here|which|what|when)\b/g.test(phrase);
+          
+          if (hasFashionTerm && !isGenericPhrase && phrase.length > 3) {
+            fashionPhrases.push(phrase);
+            i += span - 1; // Skip ahead to avoid overlapping matches
+            break;
           }
         }
       }
     });
     
-    // Clean up matches
-    const cleanedMatches = allMatches
-      .map(match => match.trim().toLowerCase())
-      // Filter out too short or too long phrases
-      .filter(match => match.length > 3 && match.length < 30)
+    // Clean up and deduplicate the extracted phrases
+    const cleanedPhrases = fashionPhrases
+      .map(phrase => phrase.trim().toLowerCase())
+      .filter(phrase => {
+        // Filter out non-fashion phrases or those with common non-specific terms
+        return !(
+          // Exclude phrases containing common determiners, prepositions, or generic terms
+          /\b(a|an|the|is|are|was|were|with|and|of|in|on|at|by|for|to)\b/g.test(phrase) && 
+          // Unless they're part of a clearly fashion-related term that also includes a clothing item
+          !clothingItems.some(item => phrase.includes(item.toLowerCase()))
+        );
+      })
       // Deduplicate
-      .filter((match, index, self) => 
-        self.indexOf(match) === index &&
-        // Remove matches that are substrings of other matches
-        !self.some((other, otherIndex) => 
-          index !== otherIndex && 
-          other.includes(match) && 
-          other.length > match.length
-        )
-      )
-      // Sort by length (shorter is generally better for search keywords)
-      .sort((a, b) => a.length - b.length);
+      .filter((phrase, index, self) => self.indexOf(phrase) === index)
+      // Sort by length (prefer specific but concise terms)
+      .sort((a, b) => {
+        // Prioritize clothing items first, then by length for readability
+        const aHasClothing = clothingItems.some(item => a.includes(item.toLowerCase()));
+        const bHasClothing = clothingItems.some(item => b.includes(item.toLowerCase()));
+        
+        if (aHasClothing && !bHasClothing) return -1;
+        if (!aHasClothing && bHasClothing) return 1;
+        return a.length - b.length;
+      });
     
-    // Take the 5-7 best matches
-    const result = cleanedMatches.slice(0, 7);
+    // Select the best 5-7 fashion-specific keywords
+    const bestPhrases = cleanedPhrases.slice(0, 7);
     
-    // If we couldn't extract enough meaningful keywords, add general style keywords
-    if (result.length < 5) {
-      const generalStyle = styleAdjectives
-        .filter(style => text.toLowerCase().includes(style.toLowerCase()))
-        .slice(0, 7 - result.length);
+    console.log(`Extracted ${bestPhrases.length} fashion-specific keywords from text`);
+    
+    // If we have fewer than desired, add standalone clothing items mentioned
+    if (bestPhrases.length < 5) {
+      const standaloneFashionItems = clothingItems
+        .filter(item => text.toLowerCase().includes(item.toLowerCase()))
+        .slice(0, 7 - bestPhrases.length);
       
-      return [...result, ...generalStyle];
+      return [...bestPhrases, ...standaloneFashionItems];
     }
     
-    return result;
+    return bestPhrases;
   } catch (error) {
     console.error('Error in extractStyleKeywords:', error);
     return [];
