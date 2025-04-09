@@ -199,10 +199,13 @@ export function registerRoutes(app: Express): Server {
       
       console.log(`Fetching recommendations with: colors=${colors.join(',')}, categories=${categories.join(',')}, gender=${gender}`);
       
+      // If no parameters are provided, return an empty response instead of error
+      // This makes the API more robust when the client sends incomplete requests
       if (colors.length === 0 && categories.length === 0) {
-        return res.status(400).json({
-          success: false,
-          message: "At least one color or style category is required",
+        console.log("No colors or style categories provided in request. Returning empty recommendations.");
+        return res.json({
+          success: true,
+          message: "No style parameters provided. Returned empty recommendations.",
           recommendations: []
         });
       }

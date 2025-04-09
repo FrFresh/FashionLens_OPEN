@@ -13,22 +13,44 @@ export async function getAsosRecommendations(
   gender: string = "ambiguous" // Add gender parameter with default 'ambiguous'
 ): Promise<ProductRecommendation[]> {
   try {
-    console.log(`Fetching ASOS products from Apify dataset`);
+    console.log(`Attempting to fetch product recommendations from ASOS Apify dataset`);
+    
+    // Input validation for better error handling
+    if (!colors || colors.length === 0) {
+      console.warn("No colors provided for ASOS recommendations");
+    }
+    
+    if (!styles || styles.length === 0) {
+      console.warn("No style categories provided for ASOS recommendations");
+    }
     
     // Use the specified Apify dataset URL
     const apiUrl = 'https://api.apify.com/v2/datasets/8d0RcXsaZTPb9iGnv/items?format=json';
     
-    const response = await fetch(apiUrl);
+    console.log(`Fetching ASOS products from Apify dataset`);
+    const response = await fetch(apiUrl, { 
+      // Add timeout to avoid hanging requests
+      signal: AbortSignal.timeout(10000) 
+    }).catch(err => {
+      console.error(`Network error fetching ASOS dataset: ${err.message}`);
+      throw new Error(`Failed to connect to ASOS Apify dataset: ${err.message}`);
+    });
     
     if (!response.ok) {
-      throw new Error(`Apify ASOS dataset request failed: ${response.status} ${response.statusText}`);
+      const errorText = await response.text().catch(() => "Could not read error response");
+      console.error(`ASOS API error (${response.status}): ${errorText}`);
+      throw new Error(`ASOS API error: ${response.status} ${response.statusText}`);
     }
     
     // Parse the response - should be an array of products
-    const products = await response.json() as any[];
+    const products = await response.json().catch(err => {
+      console.error(`Error parsing ASOS API response: ${err.message}`);
+      throw new Error(`Invalid JSON response from ASOS API: ${err.message}`);
+    }) as any[];
     
     if (!Array.isArray(products)) {
-      console.error('Unexpected ASOS dataset response format - expected array');
+      console.error('Unexpected ASOS dataset response format - expected array but received:', 
+        typeof products, products ? Object.keys(products).length : 0, 'properties');
       return [];
     }
     
@@ -37,6 +59,9 @@ export async function getAsosRecommendations(
     // Log sample structure to understand the data format
     if (products.length > 0) {
       console.log('First ASOS product sample structure:', JSON.stringify(products[0]).substring(0, 500) + '...');
+    } else {
+      console.warn('ASOS dataset is empty - no products found');
+      return [];
     }
     
     // Normalize style keywords for matching (lowercase)

@@ -47,21 +47,44 @@ export async function getFarfetchRecommendations(
   gender: string = "ambiguous" // Add gender parameter with default 'ambiguous'
 ): Promise<ProductRecommendation[]> {
   try {
+    console.log("Attempting to fetch product recommendations from Farfetch Apify dataset");
+    
+    // Input validation for better error handling
+    if (!colors || colors.length === 0) {
+      console.warn("No colors provided for Farfetch recommendations");
+    }
+    
+    if (!styles || styles.length === 0) {
+      console.warn("No style categories provided for Farfetch recommendations");
+    }
+    
     // Use the Apify dataset URL directly
     const apiUrl = 'https://api.apify.com/v2/datasets/G5LLLUpwKDFqgCkAG/items?format=json';
     
     console.log(`Fetching fashion products from Apify dataset`);
-    const response = await fetch(apiUrl);
+    const response = await fetch(apiUrl, { 
+      // Add timeout to avoid hanging requests
+      signal: AbortSignal.timeout(10000) 
+    }).catch(err => {
+      console.error(`Network error fetching Farfetch dataset: ${err.message}`);
+      throw new Error(`Failed to connect to Apify dataset: ${err.message}`);
+    });
     
     if (!response.ok) {
-      throw new Error(`API error: ${response.status} ${response.statusText}`);
+      const errorText = await response.text().catch(() => "Could not read error response");
+      console.error(`Farfetch API error (${response.status}): ${errorText}`);
+      throw new Error(`Farfetch API error: ${response.status} ${response.statusText}`);
     }
     
     // Parse the response - it's an array of products
-    const products = await response.json() as any[];
+    const products = await response.json().catch(err => {
+      console.error(`Error parsing Farfetch API response: ${err.message}`);
+      throw new Error(`Invalid JSON response from Farfetch API: ${err.message}`);
+    }) as any[];
     
     if (!Array.isArray(products)) {
-      console.error('Unexpected API response format - expected array');
+      console.error('Unexpected Farfetch API response format - expected array but received:', 
+        typeof products, products ? Object.keys(products).length : 0, 'properties');
       return [];
     }
     
@@ -70,6 +93,9 @@ export async function getFarfetchRecommendations(
     // Log the structure of the first product to understand the data format
     if (products.length > 0) {
       console.log('First product sample structure:', JSON.stringify(products[0]).substring(0, 500) + '...');
+    } else {
+      console.warn('Farfetch dataset is empty - no products found');
+      return [];
     }
     
     // Normalize style keywords for matching (lowercase)

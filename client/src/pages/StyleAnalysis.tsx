@@ -411,6 +411,76 @@ export default function StyleAnalysis() {
                     <p>{formattedAnalysisResult.aesthetic}</p>
                   </div>
                 </div>
+                
+                {formattedAnalysisResult.gender && (
+                  <div>
+                    <h3 className="font-medium mb-2">Detected Gender</h3>
+                    <div className="bg-muted p-3 rounded">
+                      <p className="capitalize">{formattedAnalysisResult.gender || 'Ambiguous'}</p>
+                    </div>
+                  </div>
+                )}
+                
+                <div>
+                  <h3 className="font-medium mb-4">Personalized Recommendations</h3>
+                  {isLoadingRecommendations ? (
+                    <div className="flex justify-center py-8">
+                      <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                      <span className="ml-2">Finding products to match your style...</span>
+                    </div>
+                  ) : recommendedItems.length > 0 ? (
+                    <div className="grid gap-4">
+                      {recommendedItems.map((product: any, index: number) => (
+                        <Card key={index}>
+                          <CardContent className="p-4">
+                            <div className="flex gap-4">
+                              <div className="w-24 h-32 relative rounded overflow-hidden bg-gray-100">
+                                {product.imageUrl ? (
+                                  <img
+                                    src={product.imageUrl}
+                                    alt={product.name}
+                                    className="object-cover absolute inset-0 w-full h-full"
+                                  />
+                                ) : (
+                                  <div className="flex items-center justify-center h-full w-full text-gray-400">
+                                    <ImageIcon size={24} />
+                                  </div>
+                                )}
+                              </div>
+                              <div className="flex flex-col flex-1">
+                                <h4 className="font-medium line-clamp-2">{product.name}</h4>
+                                <p className="text-sm text-muted-foreground">{product.brand}</p>
+                                <p className="text-sm font-medium mt-1">{product.price}</p>
+                                {product.description && (
+                                  <p className="text-xs text-muted-foreground mt-2 line-clamp-3">
+                                    {product.description}
+                                  </p>
+                                )}
+                                {product.tags && product.tags.length > 0 && (
+                                  <div className="flex flex-wrap gap-1 mt-2">
+                                    {product.tags.map((tag: string, tagIndex: number) => (
+                                      <span
+                                        key={tagIndex}
+                                        className="px-2 py-0.5 bg-secondary rounded-full text-xs"
+                                      >
+                                        {tag}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8 text-muted-foreground border border-dashed rounded-lg">
+                      <p>No product recommendations found for this style.</p>
+                      <p className="text-sm mt-2">Try uploading a different image or adjusting the analysis mode.</p>
+                    </div>
+                  )}
+                </div>
               </div>
             </CardContent>
           </Card>
