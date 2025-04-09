@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,7 +17,6 @@ interface FormattedStyleAnalysis {
   colorPalette: string[];
   fit: string;
   aesthetic: string;
-  gender?: string; // "male", "female", or "ambiguous"
 }
 
 export default function StyleAnalysis() {
@@ -28,101 +27,7 @@ export default function StyleAnalysis() {
   const [formattedAnalysisResult, setFormattedAnalysisResult] = useState<FormattedStyleAnalysis | null>(null);
   const [analysisMode, setAnalysisMode] = useState<"classic" | "formatted">("formatted"); // Default to new format
   const [error, setError] = useState<string | null>(null);
-  const [recommendedItems, setRecommendedItems] = useState<any[]>([]);
-  const [isLoadingRecommendations, setIsLoadingRecommendations] = useState(false);
   const { toast } = useToast();
-
-  // Effect to fetch product recommendations based on the latest analysis results
-  useEffect(() => {
-    if (!formattedAnalysisResult && !classicAnalysisResult) return;
-    
-    // Determine which analysis result to use
-    const analysisResults = analysisMode === 'formatted' 
-      ? formattedAnalysisResult 
-      : classicAnalysisResult;
-      
-    if (!analysisResults) return;
-    
-    async function fetchRecommendations() {
-      setIsLoadingRecommendations(true);
-      
-      try {
-        console.log("Fetching dynamic product recommendations for new image analysis...");
-        
-        // Extract the relevant data based on analysis mode
-        let colors: string[] = [];
-        let styleCategories: string[] = [];
-        let gender = 'ambiguous';
-        
-        if (analysisMode === 'formatted') {
-          colors = formattedAnalysisResult?.colorPalette || [];
-          styleCategories = [formattedAnalysisResult?.aesthetic || ''].filter(Boolean);
-          gender = formattedAnalysisResult?.gender || 'ambiguous';
-        } else {
-          colors = classicAnalysisResult?.dominantColors || [];
-          styleCategories = classicAnalysisResult?.styleCategories || [];
-          // Classic analysis doesn't have gender, default to ambiguous
-        }
-        
-        if (colors.length === 0 && styleCategories.length === 0) {
-          throw new Error("No style data available to make recommendations");
-        }
-
-        // Call the APIs to get recommendations
-        const params = new URLSearchParams();
-        colors.forEach(color => params.append('colors[]', color));
-        styleCategories.forEach(category => params.append('categories[]', category));
-        params.append('gender', gender);
-        
-        const response = await fetch(`/api/recommendations?${params.toString()}`);
-        
-        if (!response.ok) {
-          throw new Error("Failed to fetch recommendations");
-        }
-        
-        const data = await response.json();
-        
-        // Clear old recommendations and set new ones
-        setRecommendedItems(data.recommendations || []);
-        
-        // If in classic mode, also update the classicAnalysisResult
-        if (analysisMode === 'classic' && classicAnalysisResult) {
-          setClassicAnalysisResult({
-            ...classicAnalysisResult,
-            recommendations: data.recommendations || []
-          });
-        }
-        
-      } catch (error: any) {
-        console.error("Error fetching recommendations:", error);
-        toast({
-          variant: "destructive",
-          title: "Error",
-          description: "Failed to fetch personalized product recommendations."
-        });
-        setRecommendedItems([]);
-      } finally {
-        setIsLoadingRecommendations(false);
-      }
-    }
-    
-    fetchRecommendations();
-  }, [formattedAnalysisResult, classicAnalysisResult, analysisMode, toast]);
-  
-  // Clear recommendations when image is removed
-  useEffect(() => {
-    if (!selectedImage && !previewUrl) {
-      setRecommendedItems([]);
-      
-      // If in classic mode, also clear the recommendations in classicAnalysisResult
-      if (classicAnalysisResult) {
-        setClassicAnalysisResult({
-          ...classicAnalysisResult,
-          recommendations: []
-        });
-      }
-    }
-  }, [selectedImage, previewUrl, classicAnalysisResult]);
 
   const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setError(null); // Clear any previous errors
@@ -306,7 +211,6 @@ export default function StyleAnalysis() {
                         setPreviewUrl(null);
                         setClassicAnalysisResult(null);
                         setFormattedAnalysisResult(null);
-                        setRecommendedItems([]);
                         setError(null);
                       }}
                     >
@@ -410,76 +314,6 @@ export default function StyleAnalysis() {
                   <div className="bg-muted p-3 rounded">
                     <p>{formattedAnalysisResult.aesthetic}</p>
                   </div>
-                </div>
-                
-                {formattedAnalysisResult.gender && (
-                  <div>
-                    <h3 className="font-medium mb-2">Detected Gender</h3>
-                    <div className="bg-muted p-3 rounded">
-                      <p className="capitalize">{formattedAnalysisResult.gender || 'Ambiguous'}</p>
-                    </div>
-                  </div>
-                )}
-                
-                <div>
-                  <h3 className="font-medium mb-4">Personalized Recommendations</h3>
-                  {isLoadingRecommendations ? (
-                    <div className="flex justify-center py-8">
-                      <Loader2 className="w-8 h-8 animate-spin text-primary" />
-                      <span className="ml-2">Finding products to match your style...</span>
-                    </div>
-                  ) : recommendedItems.length > 0 ? (
-                    <div className="grid gap-4">
-                      {recommendedItems.map((product: any, index: number) => (
-                        <Card key={index}>
-                          <CardContent className="p-4">
-                            <div className="flex gap-4">
-                              <div className="w-24 h-32 relative rounded overflow-hidden bg-gray-100">
-                                {product.imageUrl ? (
-                                  <img
-                                    src={product.imageUrl}
-                                    alt={product.name}
-                                    className="object-cover absolute inset-0 w-full h-full"
-                                  />
-                                ) : (
-                                  <div className="flex items-center justify-center h-full w-full text-gray-400">
-                                    <ImageIcon size={24} />
-                                  </div>
-                                )}
-                              </div>
-                              <div className="flex flex-col flex-1">
-                                <h4 className="font-medium line-clamp-2">{product.name}</h4>
-                                <p className="text-sm text-muted-foreground">{product.brand}</p>
-                                <p className="text-sm font-medium mt-1">{product.price}</p>
-                                {product.description && (
-                                  <p className="text-xs text-muted-foreground mt-2 line-clamp-3">
-                                    {product.description}
-                                  </p>
-                                )}
-                                {product.tags && product.tags.length > 0 && (
-                                  <div className="flex flex-wrap gap-1 mt-2">
-                                    {product.tags.map((tag: string, tagIndex: number) => (
-                                      <span
-                                        key={tagIndex}
-                                        className="px-2 py-0.5 bg-secondary rounded-full text-xs"
-                                      >
-                                        {tag}
-                                      </span>
-                                    ))}
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="text-center py-8 text-muted-foreground border border-dashed rounded-lg">
-                      <p>No product recommendations found for this style.</p>
-                      <p className="text-sm mt-2">Try uploading a different image or adjusting the analysis mode.</p>
-                    </div>
-                  )}
                 </div>
               </div>
             </CardContent>

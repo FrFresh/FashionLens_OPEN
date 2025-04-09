@@ -285,63 +285,8 @@ IMPORTANT: Your response should be in plain text paragraphs only - no headings, 
       styleCategories = ['contemporary']; // Fallback if no style categories detected
     }
 
-    // Extract more specific style tags from the detailed analysis using OpenAI
-    let enhancedStyleTags = [...styleCategories]; // Start with our basic style terms
-    
-    try {
-      console.log("Extracting enhanced style tags from detailed analysis...");
-      
-      // Use OpenAI to extract more descriptive style tags from the detailed analysis
-      const tagExtractionResponse = await openaiClient.chat.completions.create({
-        model: visionModel,
-        messages: [
-          {
-            role: "system",
-            content: `You are a fashion expert who can identify specific style tags, aesthetics, and vibes from written style assessments.
-            Extract specific descriptive tags that would be valuable for product recommendation matching.`
-          },
-          {
-            role: "user",
-            content: `Based on this style assessment, identify 2-4 specific style tags, aesthetics, or "vibes" that would help match products that align with this outfit's essence.
-            Focus on both the overall style direction and specific garment characteristics.
-            Return ONLY a JSON object with this format: { "tags": ["tag1", "tag2", "tag3"] }
-            
-            Style Assessment:
-            ${analysis}`
-          }
-        ],
-        response_format: { type: "json_object" },
-        max_tokens: 200
-      });
-      
-      const extractedTagsJson = tagExtractionResponse.choices[0].message.content;
-      if (extractedTagsJson) {
-        const parsed = JSON.parse(extractedTagsJson);
-        if (parsed.tags && Array.isArray(parsed.tags) && parsed.tags.length > 0) {
-          const newTags = parsed.tags.map((tag: string) => tag.toLowerCase());
-          console.log("Extracted additional style tags:", newTags);
-          
-          // Add the new tags to our style categories
-          enhancedStyleTags = [...styleCategories, ...newTags];
-          
-          // Ensure unique tags only (remove duplicates)
-          const uniqueTags: string[] = [];
-          enhancedStyleTags.forEach(tag => {
-            if (!uniqueTags.includes(tag)) {
-              uniqueTags.push(tag);
-            }
-          });
-          enhancedStyleTags = uniqueTags;
-          console.log("Enhanced style categories for recommendations:", enhancedStyleTags);
-        }
-      }
-    } catch (tagExtractionError) {
-      console.error("Error extracting enhanced style tags:", tagExtractionError);
-      // Continue with original style categories if there's an error
-    }
-    
-    // Get recommendations based on colors, enhanced style categories, and gender
-    const recommendations = await getRecommendations(dominantColors, enhancedStyleTags, detectedGender);
+    // Get recommendations based on both colors, style categories, and gender
+    const recommendations = await getRecommendations(dominantColors, styleCategories, detectedGender);
 
     return {
       dominantColors,
