@@ -401,11 +401,18 @@ export default function StyleAnalysis() {
                             <div className="flex gap-4">
                               <div className="w-24 h-32 relative rounded overflow-hidden bg-gray-100">
                                 {product.imageUrl ? (
-                                  <img
-                                    src={product.imageUrl}
-                                    alt={product.name}
-                                    className="object-cover absolute inset-0 w-full h-full"
-                                  />
+                                  <a 
+                                    href={product.productUrl} 
+                                    target="_blank" 
+                                    rel="noopener noreferrer"
+                                    title="View product on retailer website"
+                                  >
+                                    <img
+                                      src={product.imageUrl}
+                                      alt={product.name}
+                                      className="object-cover absolute inset-0 w-full h-full transition-transform hover:scale-110 duration-200"
+                                    />
+                                  </a>
                                 ) : (
                                   <div className="flex items-center justify-center h-full w-full text-gray-400">
                                     <ImageIcon size={24} />
@@ -413,7 +420,14 @@ export default function StyleAnalysis() {
                                 )}
                               </div>
                               <div className="flex flex-col flex-1">
-                                <h4 className="font-medium line-clamp-2">{product.name}</h4>
+                                <a 
+                                  href={product.productUrl} 
+                                  target="_blank" 
+                                  rel="noopener noreferrer"
+                                  className="hover:underline"
+                                >
+                                  <h4 className="font-medium line-clamp-2">{product.name}</h4>
+                                </a>
                                 <p className="text-sm text-muted-foreground">{product.brand}</p>
                                 <p className="text-sm font-medium mt-1">{typeof product.price === 'object' ? 
                                   `$${product.price.current || product.price.value || '299.99'}` : 
