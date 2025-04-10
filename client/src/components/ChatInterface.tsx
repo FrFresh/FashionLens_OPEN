@@ -2,9 +2,10 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Send } from "lucide-react";
+import { Send, ExternalLink } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { handleImageError } from "../utils/imageHelpers";
 
 interface Product {
   id: number;
@@ -90,22 +91,20 @@ export default function ChatInterface({ messages, setMessages }: ChatInterfacePr
                   alt={product.name}
                   className="absolute inset-0 w-full h-full object-cover transform hover:scale-105 transition-transform duration-200"
                   onError={(e) => {
-                    // Import the handleImageError function from utils
-                    import('../utils/imageHelpers')
-                      .then(module => {
-                        // Use the handleImageError function from the module
-                        module.handleImageError(e, {
-                          backupImageUrls: product.backupImageUrls,
-                          backupImageUrl: product.backupImageUrl
-                        });
-                      })
-                      .catch(() => {
-                        // Fallback if import fails
-                        const target = e.target as HTMLImageElement;
-                        console.log(`Image failed to load: ${target.src}`);
-                        target.src = `https://placehold.co/600x600/e2e8f0/1e293b?text=${encodeURIComponent(product.brand)}`;
-                        target.classList.remove('hover:scale-105');
+                    try {
+                      // Direct use of imported function
+                      handleImageError(e, {
+                        backupImageUrls: product.backupImageUrls,
+                        backupImageUrl: product.backupImageUrl
                       });
+                    } catch (error) {
+                      // Fallback if direct use fails
+                      const target = e.target as HTMLImageElement;
+                      console.log(`Image failed to load: ${target.src}`);
+                      target.src = `https://placehold.co/600x600/e2e8f0/1e293b?text=${encodeURIComponent(product.brand || 'Product')}`;
+                      // Remove hover effect for placeholder
+                      target.classList.remove('hover:scale-105');
+                    }
                   }}
                 />
               </a>
@@ -115,22 +114,20 @@ export default function ChatInterface({ messages, setMessages }: ChatInterfacePr
                 alt={product.name}
                 className="absolute inset-0 w-full h-full object-cover transform hover:scale-105 transition-transform duration-200"
                 onError={(e) => {
-                  // Import the handleImageError function from utils
-                  import('../utils/imageHelpers')
-                    .then(module => {
-                      // Use the handleImageError function from the module
-                      module.handleImageError(e, {
-                        backupImageUrls: product.backupImageUrls,
-                        backupImageUrl: product.backupImageUrl
-                      });
-                    })
-                    .catch(() => {
-                      // Fallback if import fails
-                      const target = e.target as HTMLImageElement;
-                      console.log(`Image failed to load: ${target.src}`);
-                      target.src = `https://placehold.co/600x600/e2e8f0/1e293b?text=${encodeURIComponent(product.brand)}`;
-                      target.classList.remove('hover:scale-105');
+                  try {
+                    // Direct use of imported function
+                    handleImageError(e, {
+                      backupImageUrls: product.backupImageUrls,
+                      backupImageUrl: product.backupImageUrl
                     });
+                  } catch (error) {
+                    // Fallback if direct use fails
+                    const target = e.target as HTMLImageElement;
+                    console.log(`Image failed to load: ${target.src}`);
+                    target.src = `https://placehold.co/600x600/e2e8f0/1e293b?text=${encodeURIComponent(product.brand || 'Product')}`;
+                    // Remove hover effect for placeholder
+                    target.classList.remove('hover:scale-105');
+                  }
                 }}
               />
             )}
@@ -145,14 +142,21 @@ export default function ChatInterface({ messages, setMessages }: ChatInterfacePr
                   className="hover:underline"
                   title="View product on retailer website"
                 >
-                  <h4 className="text-lg font-semibold">{product.name}</h4>
+                  <h4 className="text-lg font-semibold flex items-center">
+                    {product.name}
+                    <ExternalLink className="h-3 w-3 ml-1 inline-block opacity-50" />
+                  </h4>
                 </a>
               ) : (
                 <h4 className="text-lg font-semibold">{product.name}</h4>
               )}
               <p className="text-sm text-muted-foreground">
                 {product.brand}
-                {product.source && <span className="ml-2 text-xs opacity-70">from {product.source}</span>}
+                {product.source && (
+                  <span className="ml-2 text-xs px-1.5 py-0.5 bg-secondary/50 rounded-sm inline-block">
+                    {product.source}
+                  </span>
+                )}
               </p>
             </div>
             <p className="text-base">{product.description}</p>

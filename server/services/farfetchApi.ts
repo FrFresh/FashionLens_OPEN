@@ -243,22 +243,76 @@ export async function getFarfetchRecommendations(
     console.log(`Selected ${selectedProducts.length} most relevant products from Farfetch dataset`);
     
     // Transform the dataset products into our product recommendation format
-    const recommendations: ProductRecommendation[] = selectedProducts.map((item, index) => ({
-      id: item.id || index + 1,
-      name: item.name || 'Fashion Item',
-      brand: item.brand || 'Luxury Brand',
-      price: typeof item.price === 'object' ? 
-        `$${item.price.current || item.price.value || '299.99'}` : 
-        (typeof item.price === 'string' ? item.price : '$299.99'),
-      description: item.description || 'Stylish fashion item perfectly matching your aesthetic.',
-      imageUrl: item.imageUrl || item.image || '',
-      tags: item.matchingTags && item.matchingTags.length > 0 ? item.matchingTags : styles,
-      colors: colors,
-      sizes: item.sizes || ['S', 'M', 'L'],
-      // Include relevance data in the recommendation
-      relevanceScore: item.relevanceScore || 0,
-      matchingTags: item.matchingTags || []
-    }));
+    const recommendations: ProductRecommendation[] = selectedProducts.map((item, index) => {
+      // Extract product URL from various possible fields in the data
+      let productUrl = '';
+      
+      // Check different possible URL fields in the dataset
+      if (item.url) {
+        productUrl = item.url;
+      } else if (item.productUrl) {
+        productUrl = item.productUrl;
+      } else if (item.source && (item.source.crawlUrl || item.source.canonicalUrl)) {
+        productUrl = item.source.crawlUrl || item.source.canonicalUrl;
+      } else if (item.pdpUrl) {
+        productUrl = item.pdpUrl;
+      } else {
+        // If no URL is found, construct a fallback URL to Farfetch search
+        // This ensures users can at least see similar products
+        const encodedProductName = encodeURIComponent(item.name || 'fashion');
+        productUrl = `https://www.farfetch.com/shopping/search?q=${encodedProductName}`;
+      }
+      
+      // Get the image URL from the item, checking various possible fields
+      let imageUrl = '';
+      if (item.imageUrl) {
+        imageUrl = item.imageUrl;
+      } else if (item.image) {
+        imageUrl = item.image;
+      } else if (item.images && item.images.length > 0) {
+        // If we have an array of images, use the first one
+        if (typeof item.images[0] === 'string') {
+          imageUrl = item.images[0];
+        } else if (typeof item.images[0] === 'object' && item.images[0].url) {
+          imageUrl = item.images[0].url;
+        }
+      }
+      
+      // Create array of backup image URLs if available
+      const backupImageUrls: string[] = [];
+      if (item.images && item.images.length > 1) {
+        // Add additional images as backups
+        for (let i = 1; i < Math.min(item.images.length, 3); i++) {
+          const imgSrc = typeof item.images[i] === 'string' 
+            ? item.images[i] 
+            : (item.images[i].url || '');
+          
+          if (imgSrc && imgSrc !== imageUrl) {
+            backupImageUrls.push(imgSrc);
+          }
+        }
+      }
+      
+      return {
+        id: item.id || index + 1,
+        name: item.name || 'Fashion Item',
+        brand: item.brand || item.brandName || 'Luxury Brand',
+        price: typeof item.price === 'object' ? 
+          `$${item.price.current || item.price.value || '299.99'}` : 
+          (typeof item.price === 'string' ? item.price : '$299.99'),
+        description: item.description || 'Stylish fashion item perfectly matching your aesthetic.',
+        imageUrl: imageUrl,
+        backupImageUrls: backupImageUrls.length > 0 ? backupImageUrls : undefined,
+        productUrl: productUrl,
+        tags: item.matchingTags && item.matchingTags.length > 0 ? item.matchingTags : styles,
+        colors: colors,
+        sizes: item.sizes || ['S', 'M', 'L'],
+        // Include relevance data in the recommendation
+        relevanceScore: item.relevanceScore || 0,
+        matchingTags: item.matchingTags || [],
+        source: 'Farfetch'
+      };
+    });
     
     console.log(`Found ${recommendations.length} product recommendations from Apify dataset`);
     return recommendations;

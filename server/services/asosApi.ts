@@ -197,22 +197,85 @@ export async function getAsosRecommendations(
     console.log(`Selected ${selectedProducts.length} most relevant products from ASOS dataset`);
     
     // Transform the dataset products into our product recommendation format
-    const recommendations: ProductRecommendation[] = selectedProducts.map((item, index) => ({
-      id: item.id || index + 100001, // Use a different ID range from Farfetch products
-      name: item.name || 'ASOS Fashion Item',
-      brand: item.brandName || item.brand || 'ASOS',
-      price: typeof item.price === 'object' 
-        ? `$${item.price.current || item.price.value || '99.99'}` 
-        : (typeof item.price === 'string' ? item.price : '$99.99'),
-      description: item.description || `${item.name} - ${item.productType?.name || 'Fashion item'}`,
-      imageUrl: item.imageUrl || (item.images && item.images.length > 0 ? item.images[0].url : ''),
-      tags: item.matchingTags && item.matchingTags.length > 0 ? item.matchingTags : styles,
-      colors: colors,
-      sizes: item.sizes || ['XS', 'S', 'M', 'L', 'XL'],
-      // Include relevance data in the recommendation
-      relevanceScore: item.relevanceScore || 0,
-      matchingTags: item.matchingTags || []
-    }));
+    const recommendations: ProductRecommendation[] = selectedProducts.map((item, index) => {
+      // Find or construct product URL
+      let productUrl = '';
+      // Check for product URL in the product code
+      if (item.productCode) {
+        // ASOS product URLs follow a pattern with the product code
+        productUrl = `https://www.asos.com/prd/${item.productCode}`;
+      } else if (item.url) {
+        // Direct URL from dataset if available
+        productUrl = item.url;
+      } else if (item.pdpUrl) {
+        // Product detail page URL if available
+        productUrl = item.pdpUrl;
+      } else {
+        // Fallback to search for the product by name
+        const encodedName = encodeURIComponent(item.name || 'fashion');
+        productUrl = `https://www.asos.com/search/?q=${encodedName}`;
+      }
+      
+      // Get main image URL
+      let imageUrl = '';
+      if (item.imageUrl) {
+        imageUrl = item.imageUrl;
+      } else if (item.images && item.images.length > 0) {
+        if (typeof item.images[0] === 'string') {
+          imageUrl = item.images[0];
+        } else if (item.images[0].url) {
+          imageUrl = item.images[0].url;
+        }
+      }
+      
+      // Get backup image URLs
+      const backupImageUrls: string[] = [];
+      if (item.images && item.images.length > 1) {
+        // Extract additional images as backups
+        for (let i = 1; i < Math.min(item.images.length, 3); i++) {
+          const imgSrc = typeof item.images[i] === 'string' 
+            ? item.images[i] 
+            : (item.images[i].url || '');
+          
+          if (imgSrc && imgSrc !== imageUrl) {
+            backupImageUrls.push(imgSrc);
+          }
+        }
+      }
+      
+      // Extract available sizes
+      let sizes: string[] = [];
+      if (item.variants && Array.isArray(item.variants)) {
+        // Try to extract sizes from variants
+        const sizeSet = new Set<string>();
+        item.variants.forEach((variant: any) => {
+          if (variant.size) {
+            sizeSet.add(variant.size);
+          }
+        });
+        sizes = Array.from(sizeSet);
+      }
+      
+      return {
+        id: item.id || index + 100001, // Use a different ID range from Farfetch products
+        name: item.name || 'ASOS Fashion Item',
+        brand: item.brandName || item.brand || 'ASOS',
+        price: typeof item.price === 'object' 
+          ? `$${item.price.current || item.price.value || '99.99'}` 
+          : (typeof item.price === 'string' ? item.price : '$99.99'),
+        description: item.description || `${item.name} - ${item.productType?.name || 'Fashion item'}`,
+        imageUrl: imageUrl,
+        backupImageUrls: backupImageUrls.length > 0 ? backupImageUrls : undefined,
+        productUrl: productUrl,
+        tags: item.matchingTags && item.matchingTags.length > 0 ? item.matchingTags : styles,
+        colors: colors,
+        sizes: sizes.length > 0 ? sizes : ['XS', 'S', 'M', 'L', 'XL'],
+        // Include relevance data in the recommendation
+        relevanceScore: item.relevanceScore || 0,
+        matchingTags: item.matchingTags || [],
+        source: 'ASOS'
+      };
+    });
     
     console.log(`Found ${recommendations.length} product recommendations from ASOS dataset`);
     return recommendations;

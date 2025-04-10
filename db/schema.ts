@@ -20,6 +20,8 @@ export const products = pgTable("products", {
   price: decimal("price").notNull(),
   imageUrl: text("image_url").notNull(),
   productUrl: text("product_url"), // URL to the product page on retailer website
+  backupImageUrl: text("backup_image_url"), // Single backup image URL
+  backupImageUrls: jsonb("backup_image_urls"), // Array of backup image URLs
   source: text("source"), // Source platform (SSENSE, Zalando, etc.)
   sizes: jsonb("sizes").notNull(),
   colors: jsonb("colors").notNull(),
