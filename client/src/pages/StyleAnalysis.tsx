@@ -35,6 +35,8 @@ export default function StyleAnalysis() {
   const [formattedAnalysisResult, setFormattedAnalysisResult] = useState<FormattedStyleAnalysis | null>(null);
   const [analysisMode, setAnalysisMode] = useState<"classic" | "formatted">("formatted"); // Default to new format
   const [error, setError] = useState<string | null>(null);
+  const [selectedGender, setSelectedGender] = useState<string>("auto"); // Default to auto-detect
+  const [isLoadingRecommendations, setIsLoadingRecommendations] = useState(false);
   const { toast } = useToast();
 
   const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -108,6 +110,82 @@ export default function StyleAnalysis() {
       setIsAnalyzing(false);
     }
   };
+
+  // Function to fetch product recommendations based on gender
+  const getProductRecommendations = async (
+    styleKeywords: string[] = [],
+    styleCategories: string[] = [],
+    colors: string[] = [],
+    gender: string = "auto"
+  ) => {
+    try {
+      setIsLoadingRecommendations(true);
+
+      // Prepare the query parameters
+      const params = new URLSearchParams();
+      if (styleKeywords && styleKeywords.length) {
+        params.append("keywords", styleKeywords.join(","));
+      }
+      if (styleCategories && styleCategories.length) {
+        params.append("categories", styleCategories.join(","));
+      }
+      if (colors && colors.length) {
+        params.append("colors", colors.join(","));
+      }
+      
+      // Only add gender if it's not "auto"
+      if (gender && gender !== "auto") {
+        params.append("gender", gender);
+      }
+
+      console.log(`Fetching recommendations with gender: ${gender}`);
+      
+      // Make the API request
+      const response = await fetch(`/api/product-recommendations?${params.toString()}`);
+      
+      if (!response.ok) {
+        throw new Error("Failed to fetch product recommendations");
+      }
+      
+      const data = await response.json();
+      
+      // Update the recommendations in the existing analysis result
+      if (classicAnalysisResult) {
+        setClassicAnalysisResult({
+          ...classicAnalysisResult,
+          recommendations: data.products || []
+        });
+      }
+      
+      toast({
+        title: "Recommendations Updated",
+        description: `Showing ${data.products?.length || 0} products tailored for ${gender === "auto" ? "automatic" : gender} preferences`
+      });
+      
+    } catch (error: any) {
+      console.error("Error fetching recommendations:", error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to update product recommendations"
+      });
+    } finally {
+      setIsLoadingRecommendations(false);
+    }
+  };
+
+  // Update recommendations when gender selection changes
+  useEffect(() => {
+    if (classicAnalysisResult && selectedGender) {
+      // Only fetch if we have analysis results
+      getProductRecommendations(
+        classicAnalysisResult.styleKeywords,
+        classicAnalysisResult.styleCategories,
+        classicAnalysisResult.dominantColors,
+        selectedGender
+      );
+    }
+  }, [selectedGender]);
 
   const handleAnalyzeStyle = async () => {
     if (!selectedImage) return;
@@ -399,8 +477,35 @@ export default function StyleAnalysis() {
                 )}
 
                 <div>
-                  <h3 className="font-medium mb-4">Recommended Items</h3>
-                  {classicAnalysisResult.recommendations.length > 0 ? (
+                  <div className="flex justify-between items-center mb-4">
+                    <h3 className="font-medium">Recommended Items</h3>
+                    <div className="flex items-center gap-2">
+                      <label htmlFor="gender-select" className="text-sm text-muted-foreground">
+                        Gender Filter:
+                      </label>
+                      <Select 
+                        value={selectedGender} 
+                        onValueChange={setSelectedGender}
+                      >
+                        <SelectTrigger className="w-[140px] h-8" id="gender-select">
+                          <SelectValue placeholder="Select gender" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="auto">Auto-Detect</SelectItem>
+                          <SelectItem value="male">Male</SelectItem>
+                          <SelectItem value="female">Female</SelectItem>
+                          <SelectItem value="unisex">Non-Binary</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  
+                  {isLoadingRecommendations ? (
+                    <div className="flex justify-center items-center py-8">
+                      <Loader2 className="w-8 h-8 animate-spin text-primary/70" />
+                      <span className="ml-2">Updating recommendations...</span>
+                    </div>
+                  ) : classicAnalysisResult.recommendations.length > 0 ? (
                     <div className="grid gap-4">
                       {classicAnalysisResult.recommendations.map((product: any, index: number) => (
                         <Card key={index}>

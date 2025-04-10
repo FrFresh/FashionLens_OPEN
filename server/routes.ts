@@ -12,6 +12,7 @@ import {
   setLastUploadedImage, 
   analyzeLastUploadedImage 
 } from "./services/styleAnalysis";
+import { fetchProducts } from "./services/fetchProducts";
 
 // Ensure uploads directory exists
 const uploadsDir = path.join(process.cwd(), 'uploads');
@@ -266,6 +267,53 @@ export function registerRoutes(app: Express): Server {
       console.error("Error fetching outfit recommendations:", error);
       res.status(500).json({ 
         error: "Failed to fetch outfit recommendations",
+        details: process.env.NODE_ENV === 'development' ? error : undefined
+      });
+    }
+  });
+
+  // Product recommendations API with gender filtering
+  app.get("/api/product-recommendations", async (req, res) => {
+    try {
+      const { keywords, categories, colors, gender } = req.query;
+      
+      console.log(`Product recommendations request: keywords=${keywords}, categories=${categories}, colors=${colors}, gender=${gender}`);
+      
+      // Parse the query parameters
+      const keywordsArray = keywords ? (keywords as string).split(',') : [];
+      const categoriesArray = categories ? (categories as string).split(',') : [];
+      const colorsArray = colors ? (colors as string).split(',') : [];
+      const genderValue = gender as string || 'auto';
+      
+      // Fetch products from all sources with gender filtering
+      const recommendations = await fetchProducts(
+        keywordsArray,
+        categoriesArray,
+        colorsArray,
+        genderValue,
+        12 // Maximum results to return
+      );
+      
+      // Log results for troubleshooting
+      console.log(`Found ${recommendations.length} recommendations for gender=${genderValue}`);
+      if (recommendations.length > 0) {
+        console.log(`Top ranked products from external sources:`);
+        recommendations.slice(0, 3).forEach((product, index) => {
+          console.log(`#${index+1}: "${product.name}" from ${product.source} (score: ${product.relevanceScore})`);
+        });
+      }
+      
+      res.json({
+        success: true,
+        gender: genderValue,
+        count: recommendations.length,
+        products: recommendations
+      });
+    } catch (error) {
+      console.error("Error fetching product recommendations:", error);
+      res.status(500).json({ 
+        success: false,
+        error: "Failed to fetch product recommendations",
         details: process.env.NODE_ENV === 'development' ? error : undefined
       });
     }
