@@ -87,7 +87,10 @@ export class SSenseSource implements ProductSource {
       categorySegment = 'accessories';
     }
     
-    // Build the base URL with gender and category
+    // Build the base URL with gender and category using the standard SSENSE format
+    // Standard gender-specific URLs for SSENSE are:
+    // https://www.ssense.com/en-us/men/clothing
+    // https://www.ssense.com/en-us/women/clothing
     let url = `${this.baseUrl}/en-us/${genderSegment}/${categorySegment}`;
     
     // Add color filter if available

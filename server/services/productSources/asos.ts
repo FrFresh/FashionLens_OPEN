@@ -8,6 +8,7 @@ import { ProductRecommendation, ProductSource, ProductSourceOptions } from './ty
 export class AsosSource implements ProductSource {
   name = 'asos';
   baseUrl = 'https://api.apify.com/v2/datasets/8d0RcXsaZTPb9iGnv/items?format=json';
+  webBaseUrl = 'https://www.asos.com';
   maxResults = 3;
   
   constructor(options?: ProductSourceOptions) {
@@ -39,6 +40,37 @@ export class AsosSource implements ProductSource {
     }
   }
   
+  /**
+   * Construct ASOS web URL based on gender and category
+   * Standard ASOS URLs are:
+   * - https://www.asos.com/men/ 
+   * - https://www.asos.com/women/
+   */
+  private constructAsosWebUrl(gender: string, category?: string): string {
+    // Map to standard ASOS URL structure
+    let genderSegment = '';
+    if (gender === 'men' || gender === 'male') {
+      genderSegment = 'men';
+    } else if (gender === 'women' || gender === 'female') {
+      genderSegment = 'women';
+    } else {
+      // For unisex/auto, alternate between men and women or check for gender-specific items
+      genderSegment = Math.random() > 0.5 ? 'men' : 'women';
+    }
+
+    let url = `${this.webBaseUrl}/${genderSegment}`;
+    
+    // Add category if specified
+    if (category) {
+      // Normalize category for URL
+      const normalizedCategory = category.toLowerCase().replace(/\s+/g, '-');
+      url += `/${normalizedCategory}`;
+    }
+    
+    console.log(`[AsosSource] Constructed web URL: ${url}`);
+    return url;
+  }
+
   /**
    * Construct ASOS dataset URL with filters based on search parameters
    */
@@ -268,7 +300,26 @@ export class AsosSource implements ProductSource {
           : (typeof item.price === 'string' ? item.price : '$99.99'),
         description: item.description || `${item.name} - ${item.productType?.name || 'Fashion item'}`,
         imageUrl: item.imageUrl || (item.images && item.images.length > 0 ? item.images[0].url : ''),
-        productUrl: item.url || `https://asos.com/product/${item.id}`,
+        productUrl: item.url || (() => {
+          // Determine product category from item data
+          const productType = item.productType?.name || '';
+          let category = 'clothing';
+          
+          // Map common categories to URL-friendly paths
+          if (productType.toLowerCase().includes('shoes') || productType.toLowerCase().includes('footwear')) {
+            category = 'shoes';
+          } else if (productType.toLowerCase().includes('accessory') || productType.toLowerCase().includes('jewelry')) {
+            category = 'accessories';
+          }
+          
+          // If we have a real product ID, create a item-specific URL
+          if (item.id) {
+            return `${this.constructAsosWebUrl(gender)}/prd/${item.id}`;
+          }
+          
+          // Otherwise, link to a category page that matches the gender
+          return this.constructAsosWebUrl(gender, category);
+        })(),
         tags: item.matchingTags && item.matchingTags.length > 0 ? item.matchingTags : styleCategories,
         colors: colors,
         sizes: item.sizes || ['XS', 'S', 'M', 'L', 'XL'],
