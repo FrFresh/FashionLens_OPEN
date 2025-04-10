@@ -58,7 +58,7 @@ export async function fetchProducts(
   styleKeywords: string[] = [],
   styleCategories: string[] = [],
   colors: string[] = [],
-  gender: string = 'ambiguous',
+  gender: string = 'auto',
   maxResults: number = 6
 ): Promise<ProductRecommendation[]> {
   try {

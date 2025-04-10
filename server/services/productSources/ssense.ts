@@ -50,9 +50,15 @@ export class SSenseSource implements ProductSource {
   ): string {
     // Determine gender segment
     let genderSegment = '';
-    if (gender === 'male') {
+    if (gender === 'men') {
+      genderSegment = 'men';
+    } else if (gender === 'women') {
+      genderSegment = 'women';
+    } else if (gender === 'male') {
+      // Backward compatibility with old gender values
       genderSegment = 'men';
     } else if (gender === 'female') {
+      // Backward compatibility with old gender values
       genderSegment = 'women';
     } else {
       // Default to the gender that's most likely to have the requested items
@@ -199,7 +205,16 @@ export class SSenseSource implements ProductSource {
         const formattedColor = mainColor.toLowerCase();
         
         // Use the category segment already determined above
-        const productUrl = `${this.baseUrl}/en-us/${gender === 'male' ? 'men' : 'women'}/${categorySegment}/${formattedBrand}/${formattedKeyword}-${formattedColor}-${productId}`;
+        // Map new gender values to URL segments
+        let genderUrlSegment = 'men'; // default
+        if (gender === 'women' || gender === 'female') {
+          genderUrlSegment = 'women';
+        } else if (gender === 'unisex') {
+          // For unisex, randomly select one of the gender sections as SSENSE doesn't have a dedicated unisex section
+          genderUrlSegment = Math.random() > 0.5 ? 'men' : 'women';
+        }
+        
+        const productUrl = `${this.baseUrl}/en-us/${genderUrlSegment}/${categorySegment}/${formattedBrand}/${formattedKeyword}-${formattedColor}-${productId}`;
         
         // Construct a more reliable SSENSE image URL
         // Format is based on SSENSE's CDN pattern, but with more reliable parameters

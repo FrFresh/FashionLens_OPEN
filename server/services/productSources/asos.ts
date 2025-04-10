@@ -220,14 +220,29 @@ export class AsosSource implements ProductSource {
       // Filter products to only include those with at least one matching tag
       let relevantProducts = productsWithRelevance.filter(item => item.relevanceScore > 0);
       
-      // Apply gender filtering if requested (not ambiguous)
-      if (gender !== 'ambiguous') {
+      // Apply gender filtering if requested (not auto-detect)
+      if (gender !== 'auto') {
         console.log(`[AsosSource] Filtering ASOS products by gender: ${gender}`);
         
-        // Filter by gender, but also keep ambiguous items as they're gender-neutral
-        relevantProducts = relevantProducts.filter(item => 
-          item.gender === gender || item.gender === 'ambiguous'
-        );
+        // Map website gender filter options to item.gender values
+        let genderFilter: string;
+        if (gender === 'men') genderFilter = 'Men';
+        else if (gender === 'women') genderFilter = 'Women';
+        else genderFilter = 'Unisex'; // for unisex option
+        
+        // Filter by specified gender, include unisex items for both men's and women's filters
+        relevantProducts = relevantProducts.filter(item => {
+          const itemGender = (item.gender || '').trim();
+          
+          // Check for unisex products - should be shown for all filters
+          if (itemGender === 'Unisex' || !itemGender) return true;
+          
+          // For unisex filter, show all products
+          if (gender === 'unisex') return true;
+          
+          // Otherwise, match the specific gender
+          return itemGender === genderFilter;
+        });
         
         console.log(`[AsosSource] After gender filtering: ${relevantProducts.length} products remain`);
       }

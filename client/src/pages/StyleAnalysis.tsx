@@ -157,9 +157,15 @@ export default function StyleAnalysis() {
         });
       }
       
+      // Create a user-friendly gender message
+      let genderMessage = "automatic detection";
+      if (gender === "men") genderMessage = "men's fashion";
+      if (gender === "women") genderMessage = "women's fashion";
+      if (gender === "unisex") genderMessage = "unisex / all genders";
+      
       toast({
         title: "Recommendations Updated",
-        description: `Showing ${data.products?.length || 0} products tailored for ${gender === "auto" ? "automatic" : gender} preferences`
+        description: `Showing ${data.products?.length || 0} products tailored for ${genderMessage}`
       });
       
     } catch (error: any) {
@@ -492,9 +498,9 @@ export default function StyleAnalysis() {
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="auto">Auto-Detect</SelectItem>
-                          <SelectItem value="male">Male</SelectItem>
-                          <SelectItem value="female">Female</SelectItem>
-                          <SelectItem value="unisex">Non-Binary</SelectItem>
+                          <SelectItem value="men">Men</SelectItem>
+                          <SelectItem value="women">Women</SelectItem>
+                          <SelectItem value="unisex">Unisex / All Genders</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
