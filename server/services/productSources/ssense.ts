@@ -1,5 +1,6 @@
 import fetch from 'node-fetch';
 import { ProductRecommendation, ProductSource, ProductSourceOptions } from './types';
+import { validateProductUrl, generateProductUrl, generateImageFallbacks } from '../../utils/urlValidator';
 
 /**
  * SSENSE product source implementation
