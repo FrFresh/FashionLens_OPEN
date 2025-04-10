@@ -80,10 +80,24 @@ export class NordstromSource implements ProductSource {
   ): string {
     // Determine gender department
     let department = '';
-    if (gender === 'male') {
+    if (gender === 'men' || gender === 'male') {
       department = 'Men';
-    } else if (gender === 'female') {
+    } else if (gender === 'women' || gender === 'female') {
       department = 'Women';
+    } else if (gender === 'unisex') {
+      // For unisex, we'll use the Kids section which often has more gender-neutral options
+      // or choose based on the specific items being searched for
+      const femaleItems = ['dress', 'skirt', 'blouse', 'gown', 'heels'];
+      const maleItems = ['suit', 'tie', 'tuxedo', 'briefcase'];
+      
+      if (styleKeywords.some(kw => femaleItems.some(item => kw.includes(item)))) {
+        department = 'Women';
+      } else if (styleKeywords.some(kw => maleItems.some(item => kw.includes(item)))) {
+        department = 'Men';
+      } else {
+        // Use Home department for truly neutral searches
+        department = 'Home';
+      }
     } else {
       // Default to the gender that's most likely to have the requested items
       const femaleItems = ['dress', 'skirt', 'blouse', 'gown', 'heels'];
