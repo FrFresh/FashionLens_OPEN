@@ -9,6 +9,8 @@ export interface ProductRecommendation {
   description: string;
   imageUrl: string;
   productUrl?: string; // URL to view/purchase the product
+  backupImageUrl?: string; // Single backup image URL to try if primary fails
+  backupImageUrls?: string[]; // Array of backup image URLs to try sequentially
   tags?: string[];
   colors?: string[];
   sizes?: string[];

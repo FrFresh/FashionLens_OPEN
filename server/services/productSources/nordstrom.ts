@@ -2,6 +2,36 @@ import fetch from 'node-fetch';
 import { ProductRecommendation, ProductSource, ProductSourceOptions } from './types';
 
 /**
+ * Helper function to normalize Nordstrom URLs
+ * @param url - The URL to normalize
+ * @returns A fully-qualified URL to the Nordstrom product
+ */
+export function normalizeNordstromUrl(url: string): string {
+  // If already a full URL, return as is
+  if (url.startsWith('http://') || url.startsWith('https://')) {
+    return url;
+  }
+  
+  // Handle relative URLs
+  if (url.startsWith('/s/') || url.startsWith('/browse/') || url.startsWith('/shop/')) {
+    return `https://www.nordstrom.com${url}`;
+  }
+  
+  // Handle other cases - for product IDs or incomplete paths
+  if (url.startsWith('s/') || url.startsWith('browse/') || url.startsWith('shop/')) {
+    return `https://www.nordstrom.com/${url}`;
+  }
+  
+  // For product IDs (numeric)
+  if (/^\d+$/.test(url)) {
+    return `https://www.nordstrom.com/s/${url}`;
+  }
+  
+  // Default - if we can't determine the pattern, create a search URL
+  return `https://www.nordstrom.com/s?query=${encodeURIComponent(url)}`;
+}
+
+/**
  * Nordstrom product source implementation
  * Uses direct search and filters for higher-end fashion items
  */
@@ -241,7 +271,15 @@ export class NordstromSource implements ProductSource {
         ];
         
         // Product URL with SEO-friendly format
-        const productUrl = `${this.baseUrl}/s/${brand.toLowerCase().replace(/\s+/g, '-')}-${keyword.toLowerCase().replace(/\s+/g, '-')}-${productId}?color=${encodeURIComponent(mainColor)}`;
+        // First, normalize brand and keyword for URL
+        const normalizedBrand = brand.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-');
+        const normalizedKeyword = keyword.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-');
+        
+        // Create a relative URL path that follows Nordstrom URL structure
+        const productPath = `/s/${normalizedBrand}-${normalizedKeyword}-${productId}?color=${encodeURIComponent(mainColor)}`;
+        
+        // Use our normalizer to ensure we have a proper Nordstrom URL
+        const productUrl = normalizeNordstromUrl(productPath);
 
         placeholderRecommendations.push({
           id: productId,

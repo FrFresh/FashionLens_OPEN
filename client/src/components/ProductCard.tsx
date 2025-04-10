@@ -8,16 +8,18 @@ interface ProductCardProps {
   product: SelectProduct;
 }
 
-// Extended ProductCard interface to properly type our needed fields
-interface ExtendedProduct extends SelectProduct {
-  backupImageUrl?: string;
-  backupImageUrls?: string[];
-  tags: string[];
+// We just need a type for runtime fallback handling, no need to extend the schema type
+interface ImageFallbackData {
+  backupImageUrl?: string | null;
+  backupImageUrls?: string[] | null;
 }
 
 export default function ProductCard({ product }: ProductCardProps) {
-  // Cast the product to our extended type with backup image fields
-  const extendedProduct = product as unknown as ExtendedProduct;
+  // Get only the fallback-related fields without modifying the product type
+  const imageFallbackData: ImageFallbackData = {
+    backupImageUrl: (product as any).backupImageUrl,
+    backupImageUrls: (product as any).backupImageUrls
+  };
   
   // Safely access productUrl (can be null in database)
   const productUrl = product.productUrl || undefined;
@@ -75,8 +77,8 @@ export default function ProductCard({ product }: ProductCardProps) {
 
   // Create options object for image error handling
   const imageFallbackOptions: ImageFallbackOptions = {
-    backupImageUrl: extendedProduct.backupImageUrl,
-    backupImageUrls: extendedProduct.backupImageUrls
+    backupImageUrl: imageFallbackData.backupImageUrl ? String(imageFallbackData.backupImageUrl) : undefined,
+    backupImageUrls: imageFallbackData.backupImageUrls as string[] | undefined
   };
 
   return (
