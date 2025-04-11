@@ -180,7 +180,7 @@ export default function Home() {
               
               <div className="space-y-6">
                 <p className="text-muted-foreground">
-                  Ever imagined speaking directly to an image? With TrendLens AI,
+                  Ever imagined speaking directly to an image? With our AI technology,
                   you can interact with recognized items to access information,
                   style details, and complementary pieces. Connect with fashion experts 
                   who understand your personal style and effortlessly explore a world of possibilities.
@@ -206,7 +206,12 @@ export default function Home() {
       {/* Featured Sections */}
       <section className="py-16">
         <div className="container mx-auto px-6">
-          <h2 className="text-3xl font-bold text-center mb-12">Discover What TrendLens Offers</h2>
+          <div className="flex flex-col items-center justify-center mb-12">
+            <div className="flex items-center justify-center gap-3 mb-3">
+              <img src="/images/logo.png" alt="TrendLens Logo" className="h-10 w-auto" />
+              <h2 className="text-3xl font-bold">Discover What We Offer</h2>
+            </div>
+          </div>
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             <Card className="border-none shadow-lg">
