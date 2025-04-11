@@ -201,7 +201,12 @@ export default function ChatInterface({ messages, setMessages }: ChatInterfacePr
             >
               <div className="flex items-start gap-2 mb-2">
                 <span className="font-medium">
-                  {message.role === "assistant" ? "TrendLens" : "You"}
+                  {message.role === "assistant" ? (
+                    <div className="flex items-center gap-1">
+                      <img src="/images/logo.png" alt="TrendLens" className="h-5 w-auto" />
+                      <span>TrendLens</span>
+                    </div>
+                  ) : "You"}
                 </span>
               </div>
               <div className="pl-6">

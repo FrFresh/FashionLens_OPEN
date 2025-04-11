@@ -39,8 +39,12 @@ export default function Navigation() {
         <div className="flex items-center justify-between h-20">
           {/* Logo */}
           <Link href="/">
-            <div className="flex items-center gap-2 font-bold text-xl cursor-pointer">
-              <span className="font-serif tracking-tight">TrendLens</span>
+            <div className="flex items-center gap-2 cursor-pointer">
+              <img 
+                src="/images/logo.png" 
+                alt="TrendLens Logo" 
+                className="h-10 w-auto" 
+              />
             </div>
           </Link>
 

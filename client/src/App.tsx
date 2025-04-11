@@ -50,7 +50,9 @@ function App() {
           <div className="container mx-auto px-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               <div>
-                <h3 className="font-bold text-xl mb-4">TrendLens</h3>
+                <div className="flex items-center gap-2 mb-4">
+                  <img src="/images/logo.png" alt="TrendLens Logo" className="h-8 w-auto" />
+                </div>
                 <p className="text-muted-foreground text-sm max-w-xs">
                   AI-powered fashion analysis and personalized recommendations
                   for your unique style journey.
