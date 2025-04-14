@@ -222,28 +222,45 @@ let openaiClient: OpenAI;
 let visionModel: string;
 let isOpenAI = false;
 
-// Use OpenAI as our primary AI provider
-if (process.env.OPENAI_API_KEY) {
-  console.log("Using OpenAI GPT-4 Vision for style analysis");
-  openaiClient = new OpenAI({ 
-    apiKey: process.env.OPENAI_API_KEY 
-  });
-  // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
-  visionModel = "gpt-4o";  
-  isOpenAI = true;
-} else if (process.env.XAI_API_KEY) {
-  console.log("Using xAI's Grok vision models for analysis");
-  openaiClient = new OpenAI({ 
-    baseURL: "https://api.x.ai/v1", 
-    apiKey: process.env.XAI_API_KEY
-  });
-  visionModel = "grok-2-vision-1212";
-} else {
-  console.error("No AI API keys configured - analysis will fail");
-  // Initialize with empty key to avoid TypeScript errors
-  openaiClient = new OpenAI({ apiKey: "" });
-  visionModel = "gpt-4-vision-preview";
+// Helper function to initialize AI client (can be called again if needed)
+export function initializeAIClient() {
+  try {
+    // Use OpenAI as our primary AI provider
+    if (process.env.OPENAI_API_KEY) {
+      console.log("Using OpenAI GPT-4 Vision for style analysis");
+      openaiClient = new OpenAI({ 
+        apiKey: process.env.OPENAI_API_KEY 
+      });
+      // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
+      visionModel = "gpt-4o";  
+      isOpenAI = true;
+      return true;
+    } else if (process.env.XAI_API_KEY) {
+      console.log("Using xAI's Grok vision models for analysis");
+      openaiClient = new OpenAI({ 
+        baseURL: "https://api.x.ai/v1", 
+        apiKey: process.env.XAI_API_KEY
+      });
+      visionModel = "grok-2-vision-1212";
+      return true;
+    } else {
+      console.error("No AI API keys configured - analysis will fail");
+      // Initialize with empty key to avoid TypeScript errors
+      openaiClient = new OpenAI({ apiKey: "" });
+      visionModel = "gpt-4-vision-preview";
+      return false;
+    }
+  } catch (error) {
+    console.error("Error initializing AI client:", error);
+    // Initialize with empty key to avoid TypeScript errors
+    openaiClient = new OpenAI({ apiKey: "" });
+    visionModel = "gpt-4-vision-preview";
+    return false;
+  }
 }
+
+// Initialize on module load
+initializeAIClient();
 
 // Function to get the last uploaded image path
 export function setLastUploadedImage(imagePath: string) {

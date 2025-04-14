@@ -10,7 +10,8 @@ import {
   analyzeStyle, 
   analyzeStyleFormatted, 
   setLastUploadedImage, 
-  analyzeLastUploadedImage 
+  analyzeLastUploadedImage,
+  initializeAIClient
 } from "./services/styleAnalysis";
 import { fetchProducts } from "./services/fetchProducts";
 
