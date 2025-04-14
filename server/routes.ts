@@ -62,8 +62,13 @@ export function registerRoutes(app: Express): Server {
       // Track the last uploaded image path for later use
       setLastUploadedImage(uploadedFilePath);
 
-      // Check if OpenAI or XAI API key is available
-      if (!process.env.XAI_API_KEY && !process.env.OPENAI_API_KEY) {
+      // Reinitialize the AI client at runtime - helps with lazy-loaded environment variables
+      console.log("Reinitializing AI client before style analysis...");
+      const aiInitialized = initializeAIClient();
+      
+      // Check if API initialization was successful
+      if (!aiInitialized) {
+        console.error("API KEY ERROR: Failed to initialize AI client - API keys may be missing or invalid");
         throw new Error("Neither XAI nor OpenAI API key is configured");
       }
 
@@ -122,8 +127,13 @@ export function registerRoutes(app: Express): Server {
       // Track the last uploaded image path for later use
       setLastUploadedImage(uploadedFilePath);
 
-      // Check if OpenAI or XAI API key is available
-      if (!process.env.XAI_API_KEY && !process.env.OPENAI_API_KEY) {
+      // Reinitialize the AI client at runtime - helps with lazy-loaded environment variables
+      console.log("Reinitializing AI client before formatted style analysis...");
+      const aiInitialized = initializeAIClient();
+      
+      // Check if API initialization was successful
+      if (!aiInitialized) {
+        console.error("API KEY ERROR: Failed to initialize AI client - API keys may be missing or invalid");
         throw new Error("Neither XAI nor OpenAI API key is configured");
       }
 
