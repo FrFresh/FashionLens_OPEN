@@ -323,6 +323,8 @@ export class AsosSource implements ProductSource {
         tags: item.matchingTags && item.matchingTags.length > 0 ? item.matchingTags : styleCategories,
         colors: colors,
         sizes: item.sizes || ['XS', 'S', 'M', 'L', 'XL'],
+        // Include gender in the recommendation
+        gender: item.gender || 'ambiguous',
         // Include relevance data in the recommendation
         relevanceScore: item.relevanceScore || 0,
         matchingTags: item.matchingTags || [],
