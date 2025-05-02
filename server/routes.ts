@@ -284,12 +284,25 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Product recommendations API with gender filtering
+  // Product recommendations API with advanced filtering
   app.get("/api/product-recommendations", async (req, res) => {
     try {
-      const { keywords, categories, colors, gender } = req.query;
+      const { 
+        keywords, 
+        categories, 
+        colors, 
+        gender,
+        styleKeywords,
+        minPrice,
+        maxPrice,
+        brands,
+        sources
+      } = req.query;
       
-      console.log(`Product recommendations request: keywords=${keywords}, categories=${categories}, colors=${colors}, gender=${gender}`);
+      console.log(`Product recommendations request:`, { 
+        keywords, categories, colors, gender, 
+        styleKeywords, minPrice, maxPrice, brands, sources 
+      });
       
       // Parse the query parameters
       const keywordsArray = keywords ? (keywords as string).split(',') : [];
@@ -297,14 +310,63 @@ export function registerRoutes(app: Express): Server {
       const colorsArray = colors ? (colors as string).split(',') : [];
       const genderValue = gender as string || 'auto';
       
+      // Parse additional filter parameters
+      const styleKeywordsArray = styleKeywords ? (styleKeywords as string).split(',') : [];
+      const parsedMinPrice = minPrice ? parseFloat(minPrice as string) : undefined;
+      const parsedMaxPrice = maxPrice ? parseFloat(maxPrice as string) : undefined;
+      const brandsArray = brands ? (brands as string).split(',') : [];
+      const sourcesArray = sources ? (sources as string).split(',') : [];
+      
       // Fetch products from all sources with gender filtering
-      const recommendations = await fetchProducts(
+      let recommendations = await fetchProducts(
         keywordsArray,
         categoriesArray,
         colorsArray,
         genderValue,
-        12 // Maximum results to return
+        24 // Increased max results to allow for filtering
       );
+      
+      // Apply additional filters (if any)
+      const hasAdditionalFilters = styleKeywordsArray.length > 0 || 
+                                  brandsArray.length > 0 || 
+                                  sourcesArray.length > 0 || 
+                                  parsedMinPrice !== undefined || 
+                                  parsedMaxPrice !== undefined;
+      
+      if (hasAdditionalFilters) {
+        // Import required filters directly within this function scope
+        const { 
+          filterProductsByStyle, 
+          filterProductsByPrice,
+          filterProductsByBrand,
+          filterProductsBySource
+        } = await import('../client/src/utils/productFilters');
+        
+        // Apply style keyword filtering
+        if (styleKeywordsArray.length > 0) {
+          recommendations = filterProductsByStyle(recommendations, styleKeywordsArray);
+        }
+        
+        // Apply brand filtering
+        if (brandsArray.length > 0) {
+          recommendations = filterProductsByBrand(recommendations, brandsArray);
+        }
+        
+        // Apply source filtering
+        if (sourcesArray.length > 0) {
+          recommendations = filterProductsBySource(recommendations, sourcesArray);
+        }
+        
+        // Apply price range filtering
+        if (parsedMinPrice !== undefined || parsedMaxPrice !== undefined) {
+          recommendations = filterProductsByPrice(recommendations, parsedMinPrice, parsedMaxPrice);
+        }
+        
+        console.log(`Applied additional filters: ${recommendations.length} products remain`);
+      }
+      
+      // Limit to top 12 recommendations after filtering
+      recommendations = recommendations.slice(0, 12);
       
       // Log results for troubleshooting
       console.log(`Found ${recommendations.length} recommendations for gender=${genderValue}`);
@@ -319,6 +381,17 @@ export function registerRoutes(app: Express): Server {
         success: true,
         gender: genderValue,
         count: recommendations.length,
+        filters: {
+          keywords: keywordsArray,
+          categories: categoriesArray,
+          colors: colorsArray,
+          gender: genderValue,
+          styleKeywords: styleKeywordsArray,
+          minPrice: parsedMinPrice,
+          maxPrice: parsedMaxPrice,
+          brands: brandsArray,
+          sources: sourcesArray
+        },
         recommendations: recommendations
       });
     } catch (error) {

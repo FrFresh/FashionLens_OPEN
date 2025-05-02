@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import ProductRecommendations from '../components/ProductRecommendations';
-import { filterProducts, displayFilteredProducts, Product } from '../utils/productFilters';
+import { ProductRecommendation, filterProductsByStyle, applyAllFilters } from '../utils/productFilters';
 
 export default function Home() {
   // Example style data that would come from the style analysis
@@ -11,10 +11,10 @@ export default function Home() {
     gender: 'male'
   });
 
-  // Example of manually filtering products - similar to your Python example
+  // Example of using our new product filtering utilities
   useEffect(() => {
     // These would be the products fetched from our API
-    const exampleProducts: Product[] = [
+    const exampleProducts: ProductRecommendation[] = [
       {
         id: 1,
         name: "Fear of God Essentials Hoodie",
@@ -24,7 +24,8 @@ export default function Home() {
         imageUrl: "https://cdn.example.com/hoodie.jpg",
         productUrl: "https://store.example.com/product123",
         gender: "male",
-        tags: ["casual", "streetwear", "urban"]
+        tags: ["casual", "streetwear", "urban"],
+        source: "ssense"
       },
       {
         id: 2,
@@ -35,7 +36,8 @@ export default function Home() {
         imageUrl: "https://cdn.example.com/dress.jpg",
         productUrl: "https://store.example.com/product456",
         gender: "female",
-        tags: ["elegant", "feminine"]
+        tags: ["elegant", "feminine"],
+        source: "zara"
       },
       {
         id: 3,
@@ -46,20 +48,34 @@ export default function Home() {
         imageUrl: "https://cdn.example.com/tshirt.jpg",
         productUrl: "https://store.example.com/product789",
         gender: "ambiguous",
-        tags: ["basic", "casual", "everyday"]
+        tags: ["basic", "casual", "everyday"],
+        source: "hm"
       }
     ];
 
-    // Filter the products by gender and style keywords
-    const filteredProducts = filterProducts(
+    // Example 1: Filter products by style keywords only
+    const styleFiltered = filterProductsByStyle(
       exampleProducts,
-      styleData.gender,
       ['urban', 'streetwear']
     );
-
-    // Log the filtered products to console in the same format as your Python example
-    console.log("Filtered products based on gender and style keywords:");
-    displayFilteredProducts(filteredProducts);
+    
+    console.log("Products filtered by style keywords:");
+    styleFiltered.forEach(product => {
+      console.log(`- ${product.name} (tags: ${product.tags?.join(', ')})`);
+    });
+    
+    // Example 2: Apply multiple filters at once
+    const multiFiltered = applyAllFilters(exampleProducts, {
+      styleKeywords: ['casual'],
+      gender: styleData.gender,
+      minPrice: 50,
+      brands: ['Fear of God']
+    });
+    
+    console.log("Products filtered by multiple criteria:");
+    multiFiltered.forEach(product => {
+      console.log(`- ${product.name} (${product.brand}, ${product.price}, gender: ${product.gender})`);
+    });
 
   }, [styleData.gender]);
 
