@@ -15,6 +15,7 @@ import { NordstromSource } from './productSources/nordstrom';
 import { ShopStyleSource } from './productSources/shopstyle';
 import { AmazonFashionSource } from './productSources/amazon';
 import { AsosSource } from './productSources/asos';
+import { UrbanOutfittersSource } from './productSources/urbanOutfitters';
 
 // Register all sources (we can enable/disable sources as needed)
 const productSources: ProductSource[] = [
@@ -23,7 +24,8 @@ const productSources: ProductSource[] = [
   new NordstromSource(),
   new ShopStyleSource(),
   new AmazonFashionSource(),
-  new AsosSource()
+  new AsosSource(),
+  new UrbanOutfittersSource()
 ];
 
 /**
