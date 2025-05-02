@@ -448,7 +448,10 @@ export class NordstromSource implements ProductSource {
           source: this.name,
           tags: [...styleCategories, ...matchingKeywords],
           colors: colors,
-          sizes: ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL']
+          sizes: ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL'],
+          // Explicitly map gender for consistent filtering
+          gender: product.gender === 'men' ? 'male' : 
+                  product.gender === 'women' ? 'female' : 'ambiguous'
         };
       });
       

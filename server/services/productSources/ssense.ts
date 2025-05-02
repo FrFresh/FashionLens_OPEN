@@ -367,6 +367,7 @@ export class SSenseSource implements ProductSource {
         tags: product.tags,
         colors: product.colors,
         sizes: ['XS', 'S', 'M', 'L', 'XL'],
+        gender: product.gender || 'ambiguous', // Map gender properly
         relevanceScore: product.relevanceScore,
         matchingTags: product.matchingTags,
         source: this.name
