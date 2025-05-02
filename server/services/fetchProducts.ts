@@ -1,5 +1,6 @@
 import fetch from 'node-fetch';
 import { ProductRecommendation, ProductSource } from './productSources/types';
+import { filterProductsByGender, normalizeGender, GenderPreference } from '../utils/genderFiltering';
 
 // Product source implementations
 import { SSenseSource } from './productSources/ssense';
@@ -172,14 +173,21 @@ export async function fetchProducts(
       const sortedRecommendations = recommendationsWithUpdatedScores
         .sort((a, b) => (b.relevanceScore || 0) - (a.relevanceScore || 0));
       
+      // Apply gender filtering if specified
+      const normalizedGender = normalizeGender(gender);
+      const genderFilteredRecommendations = filterProductsByGender(sortedRecommendations, normalizedGender);
+      
+      // Log the filtering results
+      console.log(`[fetchProducts] Applied gender filter (${normalizedGender}): ${sortedRecommendations.length} → ${genderFilteredRecommendations.length} products`);
+      
       // Log the top products and their scores
-      console.log(`[fetchProducts] Returning ${Math.min(sortedRecommendations.length, maxResults)} products sorted by relevance`);
-      sortedRecommendations.slice(0, 3).forEach((product, index) => {
-        console.log(`[fetchProducts] Top #${index+1}: "${product.name}" from ${product.source} (score: ${product.relevanceScore})`);
+      console.log(`[fetchProducts] Returning ${Math.min(genderFilteredRecommendations.length, maxResults)} products sorted by relevance`);
+      genderFilteredRecommendations.slice(0, 3).forEach((product, index) => {
+        console.log(`[fetchProducts] Top #${index+1}: "${product.name}" from ${product.source} (score: ${product.relevanceScore}, gender: ${product.gender || 'unspecified'})`);
       });
       
       // Return the top N results
-      return sortedRecommendations.slice(0, maxResults);
+      return genderFilteredRecommendations.slice(0, maxResults);
     }
     
     console.log('[fetchProducts] No products found from any source');

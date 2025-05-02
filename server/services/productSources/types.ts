@@ -14,6 +14,7 @@ export interface ProductRecommendation {
   tags?: string[];
   colors?: string[];
   sizes?: string[];
+  gender?: string; // Product gender category (male, female, ambiguous)
   // Fields for enhanced recommendation logic
   relevanceScore?: number;
   matchingTags?: string[];
