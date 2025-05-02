@@ -1,4 +1,5 @@
 import fetch from 'node-fetch';
+import * as cheerio from 'cheerio';
 import { ProductRecommendation, ProductSource, ProductSourceOptions } from './types';
 import { validateProductUrl, generateProductUrl, generateImageFallbacks } from '../../utils/urlValidator';
 
@@ -137,8 +138,105 @@ export class SSenseSource implements ProductSource {
   }
   
   /**
-   * Fetch products from SSENSE based on the style analysis
+   * Scrape SSENSE products directly from the website
+   * This is a more authentic way to get real-time products
+   * similar to the Python scraping example provided
+   * 
+   * @param gender Gender filter for products (men, women)
+   * @param category Category filter (clothing, shoes, accessories)
+   * @returns Array of scraped products
    */
+  async scrapeSSenseProducts(gender: string = 'men', category: string = 'clothing'): Promise<ProductRecommendation[]> {
+    try {
+      // Validate gender
+      const genderSegment = gender === 'female' || gender === 'women' ? 'women' : 'men';
+      
+      // Construct the URL
+      const url = `${this.baseUrl}/en-us/${genderSegment}/${category}`;
+      console.log(`[SSenseSource] Scraping products from: ${url}`);
+      
+      // Fetch the page with custom headers to mimic a browser
+      // Set up abort controller for timeout
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000);
+      
+      const response = await fetch(url, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.5',
+          'Connection': 'keep-alive',
+          'Upgrade-Insecure-Requests': '1',
+          'Cache-Control': 'max-age=0'
+        },
+        signal: controller.signal
+      });
+      
+      // Clear the timeout
+      clearTimeout(timeoutId);
+      
+      if (!response.ok) {
+        throw new Error(`Failed to fetch SSENSE page: ${response.status} ${response.statusText}`);
+      }
+      
+      const html = await response.text();
+      const $ = cheerio.load(html);
+      
+      console.log(`[SSenseSource] Successfully loaded SSENSE page, parsing products...`);
+      
+      // Array to store products
+      const products: ProductRecommendation[] = [];
+      
+      // SSENSE uses .plp-products__product-tile as the product card selector
+      $('.plp-products__product-tile').each((index, element) => {
+        try {
+          // Extract product data using cheerio selectors similar to the Python BeautifulSoup example
+          const name = $(element).find('.product-tile__description').text().trim();
+          const brandName = $(element).find('.product-tile__brand').text().trim();
+          const price = $(element).find('.product-tile__price').text().trim();
+          
+          // Get the product URL
+          const relativeUrl = $(element).find('a').attr('href') || '';
+          const productUrl = relativeUrl ? `${this.baseUrl}${relativeUrl}` : '';
+          
+          // Get the image URL
+          const imageUrl = $(element).find('img').attr('src') || '';
+          
+          // Generate a unique ID for the product
+          const id = productUrl.split('/').pop() || index.toString();
+          
+          if (name && brandName && price && productUrl && imageUrl) {
+            products.push({
+              id: parseInt(id, 10) || index + 1,
+              name: name,
+              brand: brandName,
+              price: price,
+              description: `${brandName} ${name}`,
+              imageUrl: imageUrl,
+              productUrl: productUrl,
+              gender: genderSegment === 'men' ? 'male' : 'female',
+              backupImageUrls: [imageUrl],
+              source: this.name,
+              // Add empty arrays for other properties
+              tags: [category],
+              colors: [],
+              sizes: []
+            });
+          }
+        } catch (error) {
+          console.error(`[SSenseSource] Error parsing product:`, error);
+        }
+      });
+      
+      console.log(`[SSenseSource] Scraped ${products.length} products from SSENSE ${genderSegment}'s ${category}`);
+      return products;
+      
+    } catch (error) {
+      console.error(`[SSenseSource] Error scraping SSENSE:`, error);
+      return [];
+    }
+  }
+
   async fetchProducts(
     styleKeywords: string[],
     styleCategories: string[],
@@ -150,6 +248,39 @@ export class SSenseSource implements ProductSource {
       
       // Construct the appropriate SSENSE URL based on search parameters
       const url = this.constructSSenseUrl(styleKeywords, styleCategories, colors, gender);
+      
+      // Try to scrape products first if we're in a development environment where this is allowed
+      // Modern browsers and websites have policies that might block scraping, so have a fallback
+      if (process.env.NODE_ENV === 'development') {
+        try {
+          // Map gender to the appropriate value
+          const scrapedGender = gender === 'male' || gender === 'men' ? 'men' : 
+                               gender === 'female' || gender === 'women' ? 'women' : 'men';
+          
+          // Determine category
+          let category = 'clothing';
+          const shoeKeywords = ['shoes', 'sneakers', 'boots', 'footwear'];
+          const accessoryKeywords = ['bag', 'wallet', 'jewelry', 'watch', 'sunglasses'];
+          
+          if (styleKeywords.some(kw => shoeKeywords.some(item => kw.includes(item)))) {
+            category = 'shoes';
+          } else if (styleKeywords.some(kw => accessoryKeywords.some(item => kw.includes(item)))) {
+            category = 'accessories';
+          }
+          
+          // Attempt to scrape products
+          console.log(`[SSenseSource] Attempting to scrape live products from SSENSE...`);
+          const scrapedProducts = await this.scrapeSSenseProducts(scrapedGender, category);
+          
+          // If we successfully scraped products, use them
+          if (scrapedProducts.length > 0) {
+            console.log(`[SSenseSource] Successfully scraped ${scrapedProducts.length} products from SSENSE`);
+            return scrapedProducts.slice(0, this.maxResults);
+          }
+        } catch (error) {
+          console.error(`[SSenseSource] Scraping failed, falling back to local data:`, error);
+        }
+      }
       
       // Here are real SSENSE product data samples to ensure accurate images and links
       // These are actual products from SSENSE with verified URLs and image paths

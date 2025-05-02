@@ -719,3 +719,71 @@ async function getRecommendations(
     return [];
   }
 }
+
+/**
+ * Generate fashion style tags for a product description using AI
+ * Similar to the Python example provided
+ * 
+ * @param description The product description to analyze
+ * @returns An array of 3 fashion style keywords/tags
+ */
+export async function generateStyleTags(description: string): Promise<string[]> {
+  try {
+    // Ensure the AI client is initialized
+    if (!openaiClient) {
+      const initialized = initializeAIClient();
+      if (!initialized) {
+        console.error("Failed to initialize AI client for tag generation");
+        return [];
+      }
+    }
+
+    console.log(`[generateStyleTags] Generating tags for description: ${description.substring(0, 50)}...`);
+
+    // Create a prompt similar to the Python example
+    const prompt = `What are 3 fashion style keywords for this item: ${description}?`;
+
+    // Call the AI model to generate tags
+    const response = await openaiClient.chat.completions.create({
+      model: "gpt-4o", // the newest OpenAI model is "gpt-4o" which was released May 13, 2024
+      messages: [
+        { role: "user", content: prompt }
+      ],
+      max_tokens: 50,
+      temperature: 0.7
+    });
+
+    // Extract and process the response
+    const content = response.choices[0].message.content;
+    if (!content) {
+      return [];
+    }
+
+    // Parse the response - handle different formats
+    // The AI might return: "1. Casual, 2. Streetwear, 3. Urban" or just "Casual, Streetwear, Urban"
+    let tags: string[] = [];
+    
+    // First try comma separation (most likely format)
+    if (content.includes(',')) {
+      tags = content.split(',').map(tag => tag.trim());
+    } else if (content.includes('\n')) {
+      // Try newline separation
+      tags = content.split('\n').map(tag => tag.trim());
+    } else {
+      // Fallback to space separation and take first 3 words
+      tags = content.split(' ').filter(tag => tag.length > 2).slice(0, 3);
+    }
+
+    // Clean up tags - remove numbers, bullets, etc.
+    tags = tags.map(tag => {
+      // Remove numbering like "1." or "•" or "-"
+      return tag.replace(/^\d+\.|-|•|\*/g, '').trim();
+    }).filter(tag => tag.length > 0);
+    
+    console.log(`[generateStyleTags] Generated tags: ${tags.join(', ')}`);
+    return tags;
+  } catch (error) {
+    console.error("Error generating style tags:", error);
+    return [];
+  }
+}
