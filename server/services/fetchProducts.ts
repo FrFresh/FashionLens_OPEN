@@ -6,6 +6,7 @@ import {
   GenderPreference,
   guessGenderFromTitle 
 } from '../utils/genderFiltering';
+import { enrichProductsWithTags } from './productTagEnrichment';
 
 // Product source implementations
 import { SSenseSource } from './productSources/ssense';
