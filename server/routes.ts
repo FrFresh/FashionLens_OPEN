@@ -334,35 +334,21 @@ export function registerRoutes(app: Express): Server {
                                   parsedMaxPrice !== undefined;
       
       if (hasAdditionalFilters) {
-        // Import required filters directly within this function scope
-        const { 
-          filterProductsByStyle, 
-          filterProductsByPrice,
-          filterProductsByBrand,
-          filterProductsBySource
-        } = await import('../client/src/utils/productFilters');
+        // Import the combined filtering function directly within this function scope
+        const { filterProductsExtended } = await import('../client/src/utils/combinedFilters');
         
-        // Apply style keyword filtering
-        if (styleKeywordsArray.length > 0) {
-          recommendations = filterProductsByStyle(recommendations, styleKeywordsArray);
-        }
+        // Use our combined filtering approach to apply all filters at once
+        // This is more efficient than applying filters sequentially
+        recommendations = filterProductsExtended(recommendations, {
+          gender: genderValue,
+          styleKeywords: styleKeywordsArray.length > 0 ? styleKeywordsArray : undefined,
+          minPrice: parsedMinPrice,
+          maxPrice: parsedMaxPrice,
+          brands: brandsArray.length > 0 ? brandsArray : undefined,
+          sources: sourcesArray.length > 0 ? sourcesArray : undefined
+        });
         
-        // Apply brand filtering
-        if (brandsArray.length > 0) {
-          recommendations = filterProductsByBrand(recommendations, brandsArray);
-        }
-        
-        // Apply source filtering
-        if (sourcesArray.length > 0) {
-          recommendations = filterProductsBySource(recommendations, sourcesArray);
-        }
-        
-        // Apply price range filtering
-        if (parsedMinPrice !== undefined || parsedMaxPrice !== undefined) {
-          recommendations = filterProductsByPrice(recommendations, parsedMinPrice, parsedMaxPrice);
-        }
-        
-        console.log(`Applied additional filters: ${recommendations.length} products remain`);
+        console.log(`Applied combined filtering: ${recommendations.length} products remain`);
       }
       
       // Limit to top 12 recommendations after filtering

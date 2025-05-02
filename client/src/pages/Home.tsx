@@ -1,6 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import ProductRecommendations from '../components/ProductRecommendations';
-import { ProductRecommendation, filterProductsByStyle, applyAllFilters } from '../utils/productFilters';
+import { ProductRecommendation } from '../utils/productFilters';
+import { 
+  filterProductsByGenderAndStyle, 
+  filterProductsExtended,
+  displayFilteredProducts
+} from '../utils/combinedFilters';
 
 export default function Home() {
   // Example style data that would come from the style analysis
@@ -11,7 +16,7 @@ export default function Home() {
     gender: 'male'
   });
 
-  // Example of using our new product filtering utilities
+  // Example of using our combined product filtering utilities
   useEffect(() => {
     // These would be the products fetched from our API
     const exampleProducts: ProductRecommendation[] = [
@@ -53,29 +58,26 @@ export default function Home() {
       }
     ];
 
-    // Example 1: Filter products by style keywords only
-    const styleFiltered = filterProductsByStyle(
+    // Example 1: Using the combined gender+style filter (matching your Python function)
+    console.log("\n--- Example 1: Combined Gender + Style Filter ---");
+    const combinedFiltered = filterProductsByGenderAndStyle(
       exampleProducts,
+      styleData.gender,
       ['urban', 'streetwear']
     );
     
-    console.log("Products filtered by style keywords:");
-    styleFiltered.forEach(product => {
-      console.log(`- ${product.name} (tags: ${product.tags?.join(', ')})`);
-    });
+    displayFilteredProducts(combinedFiltered);
     
-    // Example 2: Apply multiple filters at once
-    const multiFiltered = applyAllFilters(exampleProducts, {
-      styleKeywords: ['casual'],
+    // Example 2: Using the extended filtering with multiple criteria
+    console.log("\n--- Example 2: Extended Filtering with Multiple Criteria ---");
+    const extendedFiltered = filterProductsExtended(exampleProducts, {
       gender: styleData.gender,
+      styleKeywords: ['casual'],
       minPrice: 50,
       brands: ['Fear of God']
     });
     
-    console.log("Products filtered by multiple criteria:");
-    multiFiltered.forEach(product => {
-      console.log(`- ${product.name} (${product.brand}, ${product.price}, gender: ${product.gender})`);
-    });
+    displayFilteredProducts(extendedFiltered);
 
   }, [styleData.gender]);
 
