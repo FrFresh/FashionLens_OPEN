@@ -48,6 +48,47 @@ export function filterProductsByGender(
 }
 
 /**
+ * Guess gender from product name/title when not explicitly provided
+ * This uses common fashion item naming patterns to infer likely gender
+ * 
+ * @param title Product title or name
+ * @returns Inferred gender (male, female, or ambiguous for unisex)
+ */
+export function guessGenderFromTitle(title: string): GenderPreference {
+  const normalizedTitle = title.toLowerCase();
+  
+  // Common women's fashion terms
+  const womensTerms = [
+    'dress', 'skirt', 'blouse', 'leggings', 'bra', 'bikini', 'crop top',
+    'maternity', 'bodysuit', 'womens', 'women', 'feminine', 'ballet flats',
+    'tunic', 'midi', 'maxi', 'pleated', 'floral', 'lingerie', 'pumps', 'heels'
+  ];
+  
+  // Common men's fashion terms
+  const mensTerms = [
+    'mens', 'men', 'masculine', 'tuxedo', 'bowtie', 'beard', 'oxford',
+    'boxers', 'briefs', 'mustache grooming'
+  ];
+  
+  // Check for women's terms first
+  for (const term of womensTerms) {
+    if (normalizedTitle.includes(term)) {
+      return 'female';
+    }
+  }
+  
+  // Then check for men's terms
+  for (const term of mensTerms) {
+    if (normalizedTitle.includes(term)) {
+      return 'male';
+    }
+  }
+  
+  // Default to ambiguous (unisex) when no clear indicators exist
+  return 'ambiguous';
+}
+
+/**
  * Normalize gender terms from various sources to our standard values
  * 
  * @param gender Gender string from external source

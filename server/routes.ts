@@ -318,7 +318,7 @@ export function registerRoutes(app: Express): Server {
         success: true,
         gender: genderValue,
         count: recommendations.length,
-        products: recommendations
+        recommendations: recommendations
       });
     } catch (error) {
       console.error("Error fetching product recommendations:", error);

@@ -4,6 +4,7 @@ import { queryClient } from "./lib/queryClient";
 import { Toaster } from "@/components/ui/toaster";
 import Navigation from "@/components/Navigation";
 import NewHome from "@/pages/NewHome";
+import Home from "@/pages/Home";
 import Chat from "@/pages/Chat";
 import SizeGuide from "@/pages/SizeGuide";
 import StyleAnalysis from "@/pages/StyleAnalysis";
@@ -25,6 +26,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={NewHome} />
+      <Route path="/products" component={Home} />
       <Route path="/chat" component={Chat} />
       <Route path="/size-guide" component={SizeGuide} />
       <Route path="/style-analysis" component={StyleAnalysis} />

@@ -1,6 +1,11 @@
 import fetch from 'node-fetch';
 import { ProductRecommendation, ProductSource } from './productSources/types';
-import { filterProductsByGender, normalizeGender, GenderPreference } from '../utils/genderFiltering';
+import { 
+  filterProductsByGender, 
+  normalizeGender, 
+  GenderPreference,
+  guessGenderFromTitle 
+} from '../utils/genderFiltering';
 
 // Product source implementations
 import { SSenseSource } from './productSources/ssense';
@@ -161,9 +166,17 @@ export async function fetchProducts(
           console.log(`[fetchProducts] High-score product "${product.name}" (${product.source}): keyword=${keywordMatches}, category=${categoryMatches}, color=${colorMatches}, total=${combinedScore}`);
         }
         
-        // Return product with updated relevance score
+        // Infer gender from product title if not specified
+        let inferredGender = product.gender;
+        if (!inferredGender) {
+          inferredGender = guessGenderFromTitle(product.name);
+          console.log(`[fetchProducts] Inferred gender for "${product.name}": ${inferredGender}`);
+        }
+        
+        // Return product with updated relevance score and inferred gender
         return {
           ...product,
+          gender: inferredGender,
           relevanceScore: combinedScore,
           matchingTags: [...(product.matchingTags || []), ...explicitMatchingTags]
         };
