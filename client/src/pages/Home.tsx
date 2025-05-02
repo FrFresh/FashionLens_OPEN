@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import ProductRecommendations from '../components/ProductRecommendations';
+import { filterProducts, displayFilteredProducts, Product } from '../utils/productFilters';
 
 export default function Home() {
   // Example style data that would come from the style analysis
@@ -9,6 +10,58 @@ export default function Home() {
     colors: ['black', 'white', 'gray'],
     gender: 'male'
   });
+
+  // Example of manually filtering products - similar to your Python example
+  useEffect(() => {
+    // These would be the products fetched from our API
+    const exampleProducts: Product[] = [
+      {
+        id: 1,
+        name: "Fear of God Essentials Hoodie",
+        brand: "Fear of God",
+        price: "$110",
+        description: "Oversized pullover hoodie in taupe",
+        imageUrl: "https://cdn.example.com/hoodie.jpg",
+        productUrl: "https://store.example.com/product123",
+        gender: "male",
+        tags: ["casual", "streetwear", "urban"]
+      },
+      {
+        id: 2,
+        name: "Zara Ruched Dress",
+        brand: "Zara",
+        price: "$59.99",
+        description: "Slim fit ruched midi dress",
+        imageUrl: "https://cdn.example.com/dress.jpg",
+        productUrl: "https://store.example.com/product456",
+        gender: "female",
+        tags: ["elegant", "feminine"]
+      },
+      {
+        id: 3,
+        name: "Unisex Basic Tee",
+        brand: "H&M",
+        price: "$19.99",
+        description: "Cotton t-shirt with relaxed fit",
+        imageUrl: "https://cdn.example.com/tshirt.jpg",
+        productUrl: "https://store.example.com/product789",
+        gender: "ambiguous",
+        tags: ["basic", "casual", "everyday"]
+      }
+    ];
+
+    // Filter the products by gender and style keywords
+    const filteredProducts = filterProducts(
+      exampleProducts,
+      styleData.gender,
+      ['urban', 'streetwear']
+    );
+
+    // Log the filtered products to console in the same format as your Python example
+    console.log("Filtered products based on gender and style keywords:");
+    displayFilteredProducts(filteredProducts);
+
+  }, [styleData.gender]);
 
   return (
     <div className="container mx-auto px-4 py-8">
