@@ -36,10 +36,14 @@ export async function enrichProductsWithTags(products: ProductRecommendation[]):
         
         // Combine with existing tags if any
         const existingTags = product.tags || [];
-        // Create a unique array of tags
-        const uniqueTags: Record<string, boolean> = {};
-        [...existingTags, ...generatedTags].forEach(tag => uniqueTags[tag] = true);
-        const combinedTags = Object.keys(uniqueTags);
+        // Use filter to create unique tags
+        const combinedTags = [...existingTags];
+        // Only add tags that don't already exist
+        generatedTags.forEach(tag => {
+          if (!combinedTags.includes(tag)) {
+            combinedTags.push(tag);
+          }
+        });
         
         console.log(`[enrichProductsWithTags] Added tags for ${product.name}: ${generatedTags.join(', ')}`);
         
@@ -90,10 +94,14 @@ export async function enrichProductWithTags(product: ProductRecommendation): Pro
     
     // Combine with existing tags if any
     const existingTags = product.tags || [];
-    // Create a unique array of tags
-    const uniqueTags: Record<string, boolean> = {};
-    [...existingTags, ...generatedTags].forEach(tag => uniqueTags[tag] = true);
-    const combinedTags = Object.keys(uniqueTags);
+    // Use filter to create unique tags
+    const combinedTags = [...existingTags];
+    // Only add tags that don't already exist
+    generatedTags.forEach(tag => {
+      if (!combinedTags.includes(tag)) {
+        combinedTags.push(tag);
+      }
+    });
     
     console.log(`[enrichProductWithTags] Generated tags for ${product.name}: ${generatedTags.join(', ')}`);
     

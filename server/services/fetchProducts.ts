@@ -200,8 +200,19 @@ export async function fetchProducts(
         console.log(`[fetchProducts] Top #${index+1}: "${product.name}" from ${product.source} (score: ${product.relevanceScore}, gender: ${product.gender || 'unspecified'})`);
       });
       
-      // Return the top N results
-      return genderFilteredRecommendations.slice(0, maxResults);
+      // Get the top N products to return
+      const topProducts = genderFilteredRecommendations.slice(0, maxResults);
+      
+      // Enrich the top products with AI-generated style tags for better matching
+      try {
+        console.log(`[fetchProducts] Enriching top ${topProducts.length} products with AI-generated style tags`);
+        const enrichedProducts = await enrichProductsWithTags(topProducts);
+        return enrichedProducts;
+      } catch (error) {
+        console.error('[fetchProducts] Error enriching products with tags:', error);
+        // Return non-enriched products if tag generation fails
+        return topProducts;
+      }
     }
     
     console.log('[fetchProducts] No products found from any source');

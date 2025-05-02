@@ -14,6 +14,7 @@ import {
   initializeAIClient
 } from "./services/styleAnalysis";
 import { fetchProducts } from "./services/fetchProducts";
+import { enrichProductWithTags } from "./services/productTagEnrichment";
 
 // Ensure uploads directory exists
 const uploadsDir = path.join(process.cwd(), 'uploads');
@@ -325,6 +326,43 @@ export function registerRoutes(app: Express): Server {
       res.status(500).json({ 
         success: false,
         error: "Failed to fetch product recommendations",
+        details: process.env.NODE_ENV === 'development' ? error : undefined
+      });
+    }
+  });
+
+  // Generate AI style tags for a product
+  app.post("/api/products/generate-tags", async (req, res) => {
+    try {
+      const { product } = req.body;
+      
+      if (!product || !product.name) {
+        return res.status(400).json({ 
+          success: false, 
+          message: "Missing required product information" 
+        });
+      }
+      
+      console.log(`Generating AI style tags for product: ${product.name}`);
+      
+      // Reinitialize the AI client to ensure it's available
+      initializeAIClient();
+      
+      // Enrich the product with AI-generated style tags
+      const enrichedProduct = await enrichProductWithTags(product);
+      
+      // Return the enriched product
+      res.json({
+        success: true,
+        message: "Successfully generated style tags",
+        product: enrichedProduct,
+        generatedTags: enrichedProduct.tags || []
+      });
+    } catch (error) {
+      console.error("Error generating style tags:", error);
+      res.status(500).json({ 
+        success: false,
+        error: "Failed to generate style tags",
         details: process.env.NODE_ENV === 'development' ? error : undefined
       });
     }
