@@ -8,7 +8,7 @@ from typing import List, Dict, Any
 import time
 import random
 
-def search_ssense(query: str, gender: str = "men") -> List[Dict[str, Any]]:
+def search_ssense(query):
     """Search SSENSE using your provided selector pattern"""
     try:
         if gender == "men":
@@ -70,7 +70,7 @@ def search_ssense(query: str, gender: str = "men") -> List[Dict[str, Any]]:
         print(f"[SSENSE] Search error: {e}")
         return []
 
-def search_zara(query: str, gender: str = "unisex") -> List[Dict[str, Any]]:
+def search_zara(query):
     """Search Zara with fallback selectors"""
     try:
         if gender == "men":
@@ -162,7 +162,7 @@ def search_zara(query: str, gender: str = "unisex") -> List[Dict[str, Any]]:
         print(f"[ZARA] Search error: {e}")
         return []
 
-def search_asos(query: str, gender: str = "unisex") -> List[Dict[str, Any]]:
+def search_asos(query):
     """Search ASOS with specific selectors"""
     try:
         search_url = f"https://www.asos.com/us/search/?q={query.replace(' ', '+')}"

@@ -1,7 +1,7 @@
 """
 Aggregator Agent - Following user's exact pattern
 """
-from web_agents.simplified_agents import search_ssense, search_zara, search_asos
+from web_agents.clean_agents import search_ssense, search_zara, search_asos
 
 def aggregate_search_results(queries):
     """

@@ -50,6 +50,7 @@ TrendLens is an advanced AI-powered fashion platform that transforms personal st
 - Follows exact pattern: `ssense = search_ssense(query)`, `zara = search_zara(query)`, `asos = search_asos(query)`
 - Added `flatten_results_for_api()` function to convert nested structure to flat list for API responses
 - Maintains both user's preferred structure and production API compatibility
+- Created simplified search functions following user's pattern: `def search_zara(query): print(f"Skipping Zara search for query: {query}"); return []`
 
 ### ✅ Architecture Improvements
 - Implemented concurrent scraping with rate limiting and error handling
@@ -103,6 +104,7 @@ trendlens_agents/
 - Prefers GPT-powered query generation using OpenAI for intelligent style-to-product conversion
 - Likes the pattern: gpt_build_queries(summary) → search queries → aggregate_search_results
 - Wants systems that follow his exact requested code patterns and function signatures
+- Prefers simplified search functions that can be easily modified: `def search_zara(query): print(...); return []`
 
 ## Technical Implementation Notes
 
