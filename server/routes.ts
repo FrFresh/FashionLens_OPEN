@@ -15,6 +15,7 @@ import {
 } from "./services/styleAnalysis";
 import { fetchProducts } from "./services/fetchProducts";
 import { enrichProductWithTags } from "./services/productTagEnrichment";
+import { pythonAgentService } from "./services/pythonAgentIntegration";
 
 // Ensure uploads directory exists
 const uploadsDir = path.join(process.cwd(), 'uploads');
@@ -423,6 +424,132 @@ export function registerRoutes(app: Express): Server {
         success: false,
         error: "Failed to generate style tags",
         details: process.env.NODE_ENV === 'development' ? error : undefined
+      });
+    }
+  });
+
+  // Python Web Scraping Agent Endpoints
+  
+  // Search products using style analysis from GPT
+  app.post("/api/python-agents/search-by-style", async (req, res) => {
+    try {
+      const { styleAnalysis, gender = 'unisex', maxResults = 20 } = req.body;
+      
+      if (!styleAnalysis) {
+        return res.status(400).json({
+          success: false,
+          error: "Style analysis is required"
+        });
+      }
+      
+      console.log(`[PythonAgents] Style-based search for gender: ${gender}`);
+      
+      const result = await pythonAgentService.searchByStyleAnalysis(
+        styleAnalysis,
+        gender,
+        maxResults
+      );
+      
+      if (result.success) {
+        // Convert to TrendLens format for consistency
+        const trendLensProducts = pythonAgentService.convertToTrendLensFormat(result.products);
+        
+        res.json({
+          ...result,
+          trendLensProducts,
+          message: `Found ${result.products.length} products from web scraping agents`
+        });
+      } else {
+        res.status(500).json(result);
+      }
+      
+    } catch (error: any) {
+      console.error("[PythonAgents] Style search error:", error);
+      res.status(500).json({
+        success: false,
+        error: error.message || "Failed to search using Python agents"
+      });
+    }
+  });
+  
+  // Search products using direct query
+  app.post("/api/python-agents/search-by-query", async (req, res) => {
+    try {
+      const { query, gender = 'unisex', maxResults = 20 } = req.body;
+      
+      if (!query) {
+        return res.status(400).json({
+          success: false,
+          error: "Search query is required"
+        });
+      }
+      
+      console.log(`[PythonAgents] Direct search for: ${query}`);
+      
+      const result = await pythonAgentService.searchByQuery(
+        query,
+        gender,
+        maxResults
+      );
+      
+      if (result.success) {
+        // Convert to TrendLens format for consistency
+        const trendLensProducts = pythonAgentService.convertToTrendLensFormat(result.products);
+        
+        res.json({
+          ...result,
+          trendLensProducts,
+          message: `Found ${result.products.length} products from web scraping agents`
+        });
+      } else {
+        res.status(500).json(result);
+      }
+      
+    } catch (error: any) {
+      console.error("[PythonAgents] Query search error:", error);
+      res.status(500).json({
+        success: false,
+        error: error.message || "Failed to search using Python agents"
+      });
+    }
+  });
+  
+  // Get Python agent system status
+  app.get("/api/python-agents/status", async (req, res) => {
+    try {
+      const status = await pythonAgentService.getSystemStatus();
+      res.json(status);
+    } catch (error: any) {
+      console.error("[PythonAgents] Status check error:", error);
+      res.status(500).json({
+        status: 'error',
+        error: error.message || "Failed to get system status"
+      });
+    }
+  });
+  
+  // Test a single source (for debugging)
+  app.post("/api/python-agents/test-source", async (req, res) => {
+    try {
+      const { sourceName, query = 'black hoodie' } = req.body;
+      
+      if (!sourceName) {
+        return res.status(400).json({
+          success: false,
+          error: "Source name is required"
+        });
+      }
+      
+      console.log(`[PythonAgents] Testing source: ${sourceName}`);
+      
+      const result = await pythonAgentService.testSource(sourceName, query);
+      res.json(result);
+      
+    } catch (error: any) {
+      console.error("[PythonAgents] Source test error:", error);
+      res.status(500).json({
+        success: false,
+        error: error.message || "Failed to test source"
       });
     }
   });

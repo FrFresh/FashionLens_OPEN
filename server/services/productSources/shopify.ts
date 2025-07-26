@@ -139,7 +139,7 @@ class ShopifySource implements ProductSource {
         if (!store.accessToken) continue;
         
         try {
-          const storeProducts = await this.searchStore(store, searchQuery, maxResults);
+          const storeProducts = await this.searchStore(store as { domain: string; accessToken: string }, searchQuery, maxResults);
           allProducts.push(...storeProducts);
         } catch (error) {
           console.log(`[ShopifySource] Failed to search ${store.domain}:`, error);
@@ -261,7 +261,7 @@ class ShopifySource implements ProductSource {
       tags: this.extractTagsFromShopify(product),
       source: this.name,
       gender: this.normalizeGender(product.productType),
-      relevanceScore: this.calculateShopifyRelevanceScore(product)
+      relevanceScore: this.calculateRelevanceScore(product, [], [], [])
     };
   }
 
@@ -319,13 +319,13 @@ class ShopifySource implements ProductSource {
   }
 
   private calculateRelevanceScore(
-    product: ShopComProduct,
+    product: ShopifyProduct,
     styleKeywords: string[],
     styleCategories: string[],
     colors: string[]
   ): number {
     let score = 0;
-    const text = `${product.name} ${product.description || ''}`.toLowerCase();
+    const text = `${product.title} ${product.description || ''}`.toLowerCase();
     
     // Style keyword matches (3 points each)
     styleKeywords.forEach(keyword => {
@@ -337,7 +337,7 @@ class ShopifySource implements ProductSource {
     // Category matches (2 points each)
     styleCategories.forEach(category => {
       if (text.includes(category.toLowerCase()) || 
-          product.category?.toLowerCase().includes(category.toLowerCase())) {
+          product.productType?.toLowerCase().includes(category.toLowerCase())) {
         score += 2;
       }
     });
@@ -351,7 +351,7 @@ class ShopifySource implements ProductSource {
     
     // Brand recognition bonus
     const premiumBrands = ['nike', 'adidas', 'gucci', 'prada', 'louis vuitton', 'chanel'];
-    if (premiumBrands.some(brand => product.brand.toLowerCase().includes(brand))) {
+    if (premiumBrands.some(brand => product.vendor.toLowerCase().includes(brand))) {
       score += 2;
     }
     
@@ -360,5 +360,5 @@ class ShopifySource implements ProductSource {
 }
 
 // Export singleton instance
-export const shopComSource = new ShopComSource();
-export default shopComSource;
+export const shopifySource = new ShopifySource();
+export default shopifySource;
