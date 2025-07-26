@@ -1,52 +1,65 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 """
-Clean API Runner for TrendLens - Returns pure JSON without console messages
+API Runner for TrendLens Agents
+Provides JSON API interface for main_agent_runner.py
 """
-import json
 import sys
-import os
-from typing import Dict, List, Any
-
-# Add the current directory to path for imports
-sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-
+import json
 from main_agent_runner import run_trendlens_agents
-from aggregator_agent import deduplicate_results
 
-def search_by_style_api(style_summary: str, gender: str = "unisex", max_results: int = 20) -> Dict[str, Any]:
-    """
-    API-friendly style search - returns clean JSON output
-    
-    Args:
-        style_summary: GPT-generated style analysis
-        gender: Gender preference ("men", "women", "unisex")
-        max_results: Maximum products to return
-    
-    Returns:
-        Dictionary with search results and metadata
-    """
+def search_by_style(style_summary, gender="unisex", max_results=20):
+    """Search products by style analysis"""
     try:
-        # Use main agent runner for complete pipeline
-        all_results = run_trendlens_agents(style_summary)
+        # Import and run agents with output suppression
+        import sys
+        from io import StringIO
         
-        # Deduplicate results
-        products = deduplicate_results(all_results)
+        # Redirect stdout to capture print statements from agents
+        old_stdout = sys.stdout
+        sys.stdout = StringIO()
         
-        # Limit results
-        limited_products = products[:max_results]
+        try:
+            from aggregator_agent import aggregate_search_results
+            from query_builder_agent import build_queries_from_style
+            
+            # Build queries from style
+            queries = build_queries_from_style(style_summary)
+            
+            # Run aggregation directly
+            products = aggregate_search_results(queries)
+            
+        finally:
+            # Always restore stdout
+            sys.stdout = old_stdout
         
-        return {
+        # Convert to API format
+        formatted_products = []
+        for product in products:
+            formatted_products.append({
+                "title": product.get('name', ''),
+                "brand": product.get('brand', ''),
+                "price": product.get('price', ''),
+                "image_url": product.get('image_url', ''),
+                "product_url": product.get('product_url', ''),
+                "source": product.get('source', ''),
+                "colors": [product.get('colors', '')],
+                "description": product.get('description', ''),
+                "availability": "In Stock",
+                "relevance_score": product.get('relevance_score', 5)
+            })
+        
+        response = {
             "success": True,
-            "products": limited_products,
+            "products": formatted_products,
             "metadata": {
-                "total_found": len(products),
-                "returned_count": len(limited_products),
-                "sources_searched": ["ssense", "zara", "asos", "uniqlo"],
+                "total_found": len(formatted_products),
+                "sources_searched": ["ssense", "zara", "asos"],
                 "gender_filter": gender,
-                "queries_used": [],  # Queries are handled internally by main runner
-                "search_method": "gpt_powered"
+                "style_summary_excerpt": style_summary[:100]
             }
         }
+        
+        return response
         
     except Exception as e:
         return {
@@ -54,143 +67,41 @@ def search_by_style_api(style_summary: str, gender: str = "unisex", max_results:
             "products": [],
             "metadata": {
                 "total_found": 0,
-                "returned_count": 0,
                 "sources_searched": [],
-                "gender_filter": gender,
-                "queries_used": [],
-                "search_method": "failed"
+                "gender_filter": gender
             },
             "error": str(e)
         }
 
-def search_by_query_api(query: str, gender: str = "unisex", max_results: int = 20) -> Dict[str, Any]:
-    """
-    API-friendly direct query search - returns clean JSON output
-    
-    Args:
-        query: Direct search query
-        gender: Gender preference ("men", "women", "unisex")
-        max_results: Maximum products to return
-    
-    Returns:
-        Dictionary with search results and metadata
-    """
-    try:
-        # Use main agent runner for complete pipeline
-        all_results = run_trendlens_agents(query)
-        
-        # Deduplicate results
-        products = deduplicate_results(all_results)
-        
-        # Limit results
-        limited_products = products[:max_results]
-        
-        return {
-            "success": True,
-            "products": limited_products,
-            "metadata": {
-                "total_found": len(products),
-                "returned_count": len(limited_products),
-                "sources_searched": ["ssense", "zara", "asos", "uniqlo"],
-                "gender_filter": gender,
-                "queries_used": [],  # Queries are handled internally by main runner
-                "search_method": "direct_query"
-            }
-        }
-        
-    except Exception as e:
-        return {
-            "success": False,
-            "products": [],
-            "metadata": {
-                "total_found": 0,
-                "returned_count": 0,
-                "sources_searched": [],
-                "gender_filter": gender,
-                "queries_used": [query],
-                "search_method": "failed"
-            },
-            "error": str(e)
-        }
+def search_by_query(query, gender="unisex", max_results=20):
+    """Search products by direct query"""
+    return search_by_style(query, gender, max_results)
 
-if __name__ == "__main__":
-    # Suppress all print statements for clean JSON output
-    import io
-    import contextlib
-    
-    @contextlib.contextmanager
-    def suppress_stdout():
-        with open(os.devnull, "w") as devnull:
-            old_stdout = sys.stdout
-            sys.stdout = devnull
-            try:
-                yield
-            finally:
-                sys.stdout = old_stdout
-    
-    if len(sys.argv) < 2:
-        print(json.dumps({
-            "success": False,
-            "error": "Usage: python api_runner.py <command> [args...]"
-        }))
-        sys.exit(1)
+def main():
+    if len(sys.argv) < 3:
+        print(json.dumps({"success": False, "error": "Missing arguments"}))
+        return
     
     command = sys.argv[1]
     
-    try:
-        if command == "search_by_style":
-            if len(sys.argv) < 3:
-                result = {
-                    "success": False,
-                    "error": "Style summary required"
-                }
-            else:
-                style_summary = sys.argv[2]
-                gender = sys.argv[3] if len(sys.argv) > 3 else "unisex"
-                max_results = int(sys.argv[4]) if len(sys.argv) > 4 else 20
-                
-                with suppress_stdout():
-                    result = search_by_style_api(style_summary, gender, max_results)
+    if command == "search_by_style":
+        style_analysis = sys.argv[2]
+        gender = sys.argv[3] if len(sys.argv) > 3 else "unisex"
+        max_results = int(sys.argv[4]) if len(sys.argv) > 4 else 20
         
-        elif command == "search_by_query":
-            if len(sys.argv) < 3:
-                result = {
-                    "success": False,
-                    "error": "Query required"
-                }
-            else:
-                query = sys.argv[2]
-                gender = sys.argv[3] if len(sys.argv) > 3 else "unisex"
-                max_results = int(sys.argv[4]) if len(sys.argv) > 4 else 20
-                
-                with suppress_stdout():
-                    result = search_by_query_api(query, gender, max_results)
+        result = search_by_style(style_analysis, gender, max_results)
         
-        elif command == "status":
-            result = {
-                "status": "healthy",
-                "available_sources": ["ssense", "zara", "asos", "uniqlo"],
-                "capabilities": {
-                    "style_analysis_search": True,
-                    "direct_query_search": True,
-                    "gender_filtering": True,
-                    "multi_source_aggregation": True,
-                    "gpt_powered_queries": True
-                }
-            }
+    elif command == "search_by_query":
+        query = sys.argv[2]
+        gender = sys.argv[3] if len(sys.argv) > 3 else "unisex"
+        max_results = int(sys.argv[4]) if len(sys.argv) > 4 else 20
         
-        else:
-            result = {
-                "success": False,
-                "error": f"Unknown command: {command}"
-            }
+        result = search_by_query(query, gender, max_results)
         
-        # Output clean JSON
-        print(json.dumps(result, indent=2))
-        
-    except Exception as e:
-        print(json.dumps({
-            "success": False,
-            "error": f"API runner error: {str(e)}"
-        }))
-        sys.exit(1)
+    else:
+        result = {"success": False, "error": f"Unknown command: {command}"}
+    
+    print(json.dumps(result))
+
+if __name__ == "__main__":
+    main()
