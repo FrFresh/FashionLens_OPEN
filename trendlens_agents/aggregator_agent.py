@@ -13,6 +13,9 @@ from web_agents.zara_agent import ZaraAgent, ZaraProduct
 from web_agents.asos_agent import AsosAgent, AsosProduct
 from web_agents.uniqlo_agent import UniqloAgent, UniqloProduct
 
+# Import simplified agents
+from web_agents.simplified_agents import search_ssense, search_zara, search_asos, search_uniqlo, aggregate_search_results
+
 @dataclass
 class AggregatedProduct:
     """Unified product representation from multiple sources"""

@@ -70,32 +70,28 @@ class SsenseAgent:
         print(f"[SsenseAgent] Searching for '{query}' (gender: {gender})")
         
         try:
-            # Build search parameters
-            params = {
-                'q': query,
+            # Build search URL with gender-specific path and query
+            if gender == "men":
+                search_url = f"https://www.ssense.com/en-us/men/search?q={query.replace(' ', '+')}"
+            elif gender == "women":
+                search_url = f"https://www.ssense.com/en-us/women/search?q={query.replace(' ', '+')}"
+            else:
+                search_url = f"https://www.ssense.com/en-us/search?q={query.replace(' ', '+')}"
+            
+            # Make request with headers
+            headers = {
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36"
             }
             
-            # Add gender filter if specified
-            if gender == "men":
-                params['gender'] = 'men'
-            elif gender == "women":
-                params['gender'] = 'women'
-            
-            # Make request with random headers
-            headers = self._get_random_headers()
-            response = self.session.get(
-                self.search_url,
-                params=params,
-                headers=headers,
-                timeout=15
-            )
+            self._delay_request()
+            response = self.session.get(search_url, headers=headers, timeout=15)
             
             if response.status_code != 200:
                 print(f"[SsenseAgent] Search failed with status {response.status_code}")
                 return []
             
             # Parse the response
-            soup = BeautifulSoup(response.content, 'html.parser')
+            soup = BeautifulSoup(response.text, 'html.parser')
             products = self._parse_search_results(soup, max_results)
             
             print(f"[SsenseAgent] Found {len(products)} products")
@@ -109,29 +105,14 @@ class SsenseAgent:
         """Parse search results from SSENSE HTML"""
         products = []
         
-        # SSENSE uses different selectors, we'll try multiple patterns
-        product_selectors = [
-            'div[data-testid="product-card"]',
-            '.product-tile',
-            '.plp-products__product',
-            'article.product-tile'
-        ]
-        
-        product_elements = []
-        for selector in product_selectors:
-            elements = soup.select(selector)
-            if elements:
-                product_elements = elements
-                break
-        
-        if not product_elements:
-            # Fallback: look for any product-like containers
-            product_elements = soup.find_all('div', class_=lambda x: x and 'product' in x.lower())
+        # Use the specific SSENSE selector you provided
+        product_elements = soup.select('div.ProductItem')
+        print(f"[SsenseAgent] Found {len(product_elements)} ProductItem elements")
         
         for element in product_elements[:max_results]:
             try:
                 product = self._extract_product_data(element)
-                if product:
+                if product and product.title:
                     products.append(product)
             except Exception as e:
                 print(f"[SsenseAgent] Error parsing product: {str(e)}")
@@ -140,49 +121,47 @@ class SsenseAgent:
         return products
     
     def _extract_product_data(self, element) -> Optional[SsenseProduct]:
-        """Extract product data from a single product element"""
+        """Extract product data from a single product element using specific SSENSE selectors"""
         try:
-            # Try multiple selectors for each field
-            title = self._extract_text(element, [
-                'h3',
-                '.product-tile__name',
-                '[data-testid="product-name"]',
-                '.plp-products__product-name'
-            ])
+            # Use the specific selectors you provided
+            brand_elem = element.select_one('p.ProductItem__brandName')
+            name_elem = element.select_one('p.ProductItem__name')
+            price_elem = element.select_one('p.ProductItem__price')
+            img_elem = element.select_one('img')
+            link_elem = element.select_one('a')
             
-            brand = self._extract_text(element, [
-                '.product-tile__brand',
-                '[data-testid="product-brand"]',
-                '.plp-products__product-brand',
-                '.brand-name'
-            ])
+            # Extract data
+            brand = brand_elem.text.strip() if brand_elem else "SSENSE"
+            name = name_elem.text.strip() if name_elem else ""
+            price = price_elem.text.strip() if price_elem else ""
+            image_url = img_elem.get('src', '') if img_elem else ""
             
-            price = self._extract_text(element, [
-                '.product-tile__price',
-                '[data-testid="product-price"]',
-                '.plp-products__price',
-                '.price'
-            ])
-            
-            # Extract image URL
-            image_url = self._extract_image_url(element)
-            
-            # Extract product URL
-            product_url = self._extract_product_url(element)
+            # Build product URL
+            product_url = ""
+            if link_elem and link_elem.get('href'):
+                href = link_elem.get('href')
+                if href.startswith('/'):
+                    product_url = f"https://www.ssense.com{href}"
+                else:
+                    product_url = href
             
             # Skip if essential fields are missing
-            if not title or not price or not image_url:
+            if not name or not brand:
                 return None
+            
+            # Handle image URL format
+            if image_url and image_url.startswith('//'):
+                image_url = f"https:{image_url}"
             
             # Extract colors (if available)
             colors = self._extract_colors(element)
             
             return SsenseProduct(
-                title=title.strip(),
-                brand=brand.strip() if brand else "SSENSE",
-                price=price.strip(),
+                title=f"{brand} {name}".strip(),
+                brand=brand,
+                price=price if price else "Price not available",
                 image_url=image_url,
-                product_url=product_url,
+                product_url=product_url if product_url else "https://www.ssense.com",
                 colors=colors,
                 description=""
             )

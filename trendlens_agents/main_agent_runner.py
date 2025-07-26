@@ -10,8 +10,9 @@ from dataclasses import asdict
 # Add the current directory to path for imports
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
-from query_builder_agent import QueryBuilderAgent, StyleQuery
+from query_builder_agent import QueryBuilderAgent, StyleQuery, build_queries_from_style
 from aggregator_agent import AggregatorAgent, AggregatedProduct
+from web_agents.simplified_agents import aggregate_search_results
 
 class TrendLensAgentRunner:
     """Main orchestrator for the TrendLens fashion recommendation system"""
@@ -24,6 +25,23 @@ class TrendLensAgentRunner:
         self.default_max_results = 20
         self.default_sources = ['ssense', 'zara', 'asos', 'uniqlo']
     
+    def run_trendlens_agents(self, style_summary: str, gender: str = "unisex") -> List[Dict[str, Any]]:
+        """
+        Main function following your requested pattern
+        
+        Args:
+            style_summary: GPT-generated style analysis
+            gender: Gender preference ("men", "women", "unisex")
+        
+        Returns:
+            List of product dictionaries
+        """
+        print("🔍 Style Summary:", style_summary)
+        queries = build_queries_from_style(style_summary)
+        print("🧠 Generated Queries:", queries)
+        results = aggregate_search_results(queries, gender)
+        return results
+
     def search_by_style_analysis(
         self,
         style_summary: str,

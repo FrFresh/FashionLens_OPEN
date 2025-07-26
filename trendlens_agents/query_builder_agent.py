@@ -209,3 +209,18 @@ if __name__ == "__main__":
         print(f"Generated {len(queries)} queries:")
         for j, query in enumerate(queries, 1):
             print(f"  {j}. {query.to_search_string()} (gender: {query.gender})")
+
+# Standalone function matching your requested pattern
+def build_queries_from_style(style_summary: str) -> List[str]:
+    """
+    Build search queries from style summary - simplified version
+    
+    Args:
+        style_summary: GPT-generated style analysis
+    
+    Returns:
+        List of search query strings
+    """
+    agent = QueryBuilderAgent()
+    style_queries = agent.build_queries_from_style(style_summary)
+    return [q.to_search_string() for q in style_queries]
