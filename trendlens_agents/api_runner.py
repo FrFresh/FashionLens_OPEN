@@ -10,8 +10,8 @@ from typing import Dict, List, Any
 # Add the current directory to path for imports
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
-from query_builder_agent import gpt_build_queries, build_queries_from_style
-from aggregator_agent import aggregate_search_results, deduplicate_results
+from main_agent_runner import run_trendlens_agents
+from aggregator_agent import deduplicate_results
 
 def search_by_style_api(style_summary: str, gender: str = "unisex", max_results: int = 20) -> Dict[str, Any]:
     """
@@ -26,11 +26,8 @@ def search_by_style_api(style_summary: str, gender: str = "unisex", max_results:
         Dictionary with search results and metadata
     """
     try:
-        # Generate queries using GPT
-        queries = build_queries_from_style(style_summary)
-        
-        # Search all sources using user's exact pattern
-        all_results = aggregate_search_results(queries)
+        # Use main agent runner for complete pipeline
+        all_results = run_trendlens_agents(style_summary)
         
         # Deduplicate results
         products = deduplicate_results(all_results)
@@ -46,7 +43,7 @@ def search_by_style_api(style_summary: str, gender: str = "unisex", max_results:
                 "returned_count": len(limited_products),
                 "sources_searched": ["ssense", "zara", "asos", "uniqlo"],
                 "gender_filter": gender,
-                "queries_used": queries,
+                "queries_used": [],  # Queries are handled internally by main runner
                 "search_method": "gpt_powered"
             }
         }
@@ -79,8 +76,8 @@ def search_by_query_api(query: str, gender: str = "unisex", max_results: int = 2
         Dictionary with search results and metadata
     """
     try:
-        # Search all sources using user's exact pattern
-        all_results = aggregate_search_results([query])
+        # Use main agent runner for complete pipeline
+        all_results = run_trendlens_agents(query)
         
         # Deduplicate results
         products = deduplicate_results(all_results)
@@ -96,7 +93,7 @@ def search_by_query_api(query: str, gender: str = "unisex", max_results: int = 2
                 "returned_count": len(limited_products),
                 "sources_searched": ["ssense", "zara", "asos", "uniqlo"],
                 "gender_filter": gender,
-                "queries_used": [query],
+                "queries_used": [],  # Queries are handled internally by main runner
                 "search_method": "direct_query"
             }
         }
