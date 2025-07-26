@@ -38,11 +38,15 @@ def search_ssense(query: str, gender: str = "men") -> List[Dict[str, Any]]:
                 image = img_elem.get('src', '') if img_elem else ""
                 
                 if link_elem and link_elem.get('href'):
-                    link = "https://www.ssense.com" + link_elem.get('href')
+                    href = link_elem.get('href')
+                    if href:
+                        link = "https://www.ssense.com" + str(href)
+                    else:
+                        link = search_url
                 else:
                     link = search_url
                 
-                if image and image.startswith('//'):
+                if image and str(image).startswith('//'):
                     image = f"https:{image}"
                 
                 if brand and name:
@@ -348,57 +352,34 @@ def search_uniqlo(query: str, gender: str = "unisex") -> List[Dict[str, Any]]:
         print(f"[UNIQLO] Search error: {e}")
         return []
 
-def aggregate_search_results(queries: List[str], gender: str = "unisex") -> List[Dict[str, Any]]:
-    """Aggregate search results from all sources"""
-    all_results = []
+def aggregate_search_results(queries):
+    """
+    Aggregate search results from all sources following user's exact pattern
     
+    Args:
+        queries: List of search queries
+    
+    Returns:
+        Dictionary with results organized by query and source
+    """
+    all_results = {}
+
     for query in queries:
-        print(f"🔍 Searching for: {query}")
-        
-        # Search all sources with error handling
-        try:
-            results = search_ssense(query, gender)
-            all_results.extend(results)
-            if results:
-                print(f"   SSENSE: {len(results)} products")
-        except Exception as e:
-            print(f"   SSENSE: Error - {e}")
-        
-        try:
-            results = search_zara(query, gender)
-            all_results.extend(results)
-            if results:
-                print(f"   ZARA: {len(results)} products")
-        except Exception as e:
-            print(f"   ZARA: Error - {e}")
-        
-        try:
-            results = search_asos(query, gender)
-            all_results.extend(results)
-            if results:
-                print(f"   ASOS: {len(results)} products")
-        except Exception as e:
-            print(f"   ASOS: Error - {e}")
-        
-        try:
-            results = search_uniqlo(query, gender)
-            all_results.extend(results)
-            if results:
-                print(f"   UNIQLO: {len(results)} products")
-        except Exception as e:
-            print(f"   UNIQLO: Error - {e}")
-    
-    # Remove duplicates based on title and source
-    seen = set()
-    unique_results = []
-    for result in all_results:
-        key = (result['title'].lower(), result['source'])
-        if key not in seen:
-            seen.add(key)
-            unique_results.append(result)
-    
-    print(f"📦 Total unique products: {len(unique_results)}")
-    return unique_results
+        ssense = search_ssense(query)
+        zara = search_zara(query)
+        asos = search_asos(query)
+
+        print(f"[SSENSE] {len(ssense)} results")
+        print(f"[ZARA] {len(zara)} results")
+        print(f"[ASOS] {len(asos)} results")
+
+        all_results[query] = {
+            "ssense": ssense,
+            "zara": zara,
+            "asos": asos
+        }
+
+    return all_results
 
 # Test function
 if __name__ == "__main__":
