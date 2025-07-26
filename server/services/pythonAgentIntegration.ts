@@ -56,8 +56,8 @@ export class PythonAgentService {
     
     return new Promise((resolve, reject) => {
       const pythonProcess = spawn('python', [
-        this.agentPath,
-        'style',
+        'api_runner.py',
+        'search_by_style',
         styleAnalysis,
         gender,
         maxResults.toString()
@@ -141,8 +141,8 @@ export class PythonAgentService {
     
     return new Promise((resolve, reject) => {
       const pythonProcess = spawn('python', [
-        this.agentPath,
-        'query',
+        'api_runner.py',
+        'search_by_query',
         query,
         gender,
         maxResults.toString()

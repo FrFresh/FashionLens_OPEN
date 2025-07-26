@@ -28,6 +28,14 @@ TrendLens is an advanced AI-powered fashion platform that transforms personal st
   - `GET /api/python-agents/status` - System health check
   - `POST /api/python-agents/test-source` - Individual source testing
 
+### ✅ GPT-Powered Query Generation - COMPLETED
+- Integrated OpenAI GPT-4o for intelligent query building from style descriptions
+- Added user's requested `gpt_build_queries` function with modern OpenAI client
+- Implemented fallback mechanism to original query builder if GPT fails
+- Enhanced query cleaning and formatting for better search results
+- Updated main `build_queries_from_style` function to use GPT-powered approach
+- Added comprehensive error handling and duplicate removal in aggregation
+
 ### ✅ SSENSE Integration Enhancement
 - Updated SSENSE agent with user-provided specific selectors:
   - `div.ProductItem` for product containers
@@ -85,6 +93,9 @@ trendlens_agents/
 - Focuses on specific CSS selectors for reliable data extraction
 - Emphasizes ethical scraping practices with rate limiting
 - Wants comprehensive error handling and fallback mechanisms
+- Prefers GPT-powered query generation using OpenAI for intelligent style-to-product conversion
+- Likes the pattern: gpt_build_queries(summary) → search queries → aggregate_search_results
+- Wants systems that follow his exact requested code patterns and function signatures
 
 ## Technical Implementation Notes
 
@@ -108,15 +119,18 @@ trendlens_agents/
 - **Fashion APIs**: Reserved for future integration
 
 ## Current Capabilities
-- Upload photo for AI style analysis
-- Generate targeted search queries from style descriptions
-- Scrape products from 4 major fashion retailers concurrently
+- Upload photo for AI style analysis using GPT-4o
+- Generate intelligent search queries from style descriptions using OpenAI
+- Scrape products from 4 major fashion retailers concurrently (SSENSE, Zara, ASOS, Uniqlo)
 - Rank and filter products by relevance and gender
 - Provide clickable links to original retailer products
 - System health monitoring and individual source testing
+- Clean JSON API interface for seamless frontend integration
+- GPT-powered query generation with fallback mechanisms
+- Concurrent multi-source product aggregation with deduplication
 
 ## Development Status
-The Python web scraping system is fully integrated and operational. The architecture supports easy addition of new retailers and maintains high reliability through comprehensive error handling. API endpoints are tested and functional within the TrendLens application.
+The Python web scraping system is fully integrated and operational with GPT-4o powered query generation. The system successfully converts natural language style descriptions into targeted product searches across multiple fashion retailers. Clean JSON API endpoints are tested and functional, providing seamless integration with the TrendLens frontend. The architecture supports easy addition of new retailers and maintains high reliability through comprehensive error handling and fallback mechanisms.
 
 ## Future Enhancements
 - Additional retailer integrations (H&M, Forever 21, etc.)

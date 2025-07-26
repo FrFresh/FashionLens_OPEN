@@ -210,10 +210,58 @@ if __name__ == "__main__":
         for j, query in enumerate(queries, 1):
             print(f"  {j}. {query.to_search_string()} (gender: {query.gender})")
 
+# Import OpenAI for GPT-powered query building
+import openai
+import os
+
+def gpt_build_queries(summary: str) -> List[str]:
+    """
+    Convert fashion style description into product search terms using GPT
+    
+    Args:
+        summary: Fashion style description
+    
+    Returns:
+        List of search-ready phrases
+    """
+    try:
+        # Initialize OpenAI client (using the modern client pattern)
+        client = openai.OpenAI(api_key=os.getenv('OPENAI_API_KEY'))
+        
+        prompt = f"""
+        Convert the following fashion style description into 3 product search terms:
+
+        "{summary}"
+
+        Only return search-ready phrases (like: 'oversized beige hoodie', 'minimalist white sneakers')
+        """
+
+        response = client.chat.completions.create(
+            model="gpt-4o",  # Using the latest OpenAI model
+            messages=[{"role": "user", "content": prompt}]
+        )
+
+        queries = response.choices[0].message.content.split("\n")
+        # Clean up the queries - remove empty lines and quotes
+        cleaned_queries = []
+        for query in queries:
+            query = query.strip().strip('"').strip("'")
+            if query and not query.startswith('-') and len(query) > 3:
+                cleaned_queries.append(query)
+        
+        return cleaned_queries[:3]  # Limit to 3 queries as requested
+        
+    except Exception as e:
+        print(f"[GPT Query Builder] Error: {e}")
+        # Fallback to the original method
+        agent = QueryBuilderAgent()
+        style_queries = agent.build_queries_from_style(summary)
+        return [q.to_search_string() for q in style_queries][:3]
+
 # Standalone function matching your requested pattern
 def build_queries_from_style(style_summary: str) -> List[str]:
     """
-    Build search queries from style summary - simplified version
+    Build search queries from style summary - GPT-powered version
     
     Args:
         style_summary: GPT-generated style analysis
@@ -221,6 +269,4 @@ def build_queries_from_style(style_summary: str) -> List[str]:
     Returns:
         List of search query strings
     """
-    agent = QueryBuilderAgent()
-    style_queries = agent.build_queries_from_style(style_summary)
-    return [q.to_search_string() for q in style_queries]
+    return gpt_build_queries(style_summary)

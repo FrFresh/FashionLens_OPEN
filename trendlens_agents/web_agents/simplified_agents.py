@@ -355,13 +355,50 @@ def aggregate_search_results(queries: List[str], gender: str = "unisex") -> List
     for query in queries:
         print(f"🔍 Searching for: {query}")
         
-        # Search all sources
-        all_results.extend(search_ssense(query, gender))
-        all_results.extend(search_zara(query, gender))
-        all_results.extend(search_asos(query, gender))
-        all_results.extend(search_uniqlo(query, gender))
+        # Search all sources with error handling
+        try:
+            results = search_ssense(query, gender)
+            all_results.extend(results)
+            if results:
+                print(f"   SSENSE: {len(results)} products")
+        except Exception as e:
+            print(f"   SSENSE: Error - {e}")
+        
+        try:
+            results = search_zara(query, gender)
+            all_results.extend(results)
+            if results:
+                print(f"   ZARA: {len(results)} products")
+        except Exception as e:
+            print(f"   ZARA: Error - {e}")
+        
+        try:
+            results = search_asos(query, gender)
+            all_results.extend(results)
+            if results:
+                print(f"   ASOS: {len(results)} products")
+        except Exception as e:
+            print(f"   ASOS: Error - {e}")
+        
+        try:
+            results = search_uniqlo(query, gender)
+            all_results.extend(results)
+            if results:
+                print(f"   UNIQLO: {len(results)} products")
+        except Exception as e:
+            print(f"   UNIQLO: Error - {e}")
     
-    return all_results
+    # Remove duplicates based on title and source
+    seen = set()
+    unique_results = []
+    for result in all_results:
+        key = (result['title'].lower(), result['source'])
+        if key not in seen:
+            seen.add(key)
+            unique_results.append(result)
+    
+    print(f"📦 Total unique products: {len(unique_results)}")
+    return unique_results
 
 # Test function
 if __name__ == "__main__":
