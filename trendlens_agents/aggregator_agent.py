@@ -4,46 +4,26 @@ Aggregator Agent - Following user's exact pattern
 from web_agents.clean_agents import search_ssense, search_zara, search_asos
 
 def aggregate_search_results(queries):
-    """
-    Aggregate search results from all sources following user's exact pattern
-    """
-    all_results = {}
+    all_results = []
 
     for query in queries:
-        ssense = search_ssense(query)
-        zara = search_zara(query)
-        asos = search_asos(query)
-
-        print(f"[SSENSE] {len(ssense)} results")
-        print(f"[ZARA] {len(zara)} results")
-        print(f"[ASOS] {len(asos)} results")
-
-        all_results[query] = {
-            "ssense": ssense,
-            "zara": zara,
-            "asos": asos
-        }
-
+        for agent_fn in [search_ssense, search_zara, search_asos]:
+            try:
+                result = agent_fn(query)
+                all_results += result
+            except Exception as e:
+                print(f"Agent failed: {agent_fn.__name__} — {str(e)}")
+    
     return all_results
 
-def flatten_results_for_api(query_results):
+def deduplicate_results(results):
     """
-    Convert the nested query results into a flat list for API response
+    Remove duplicate products based on title and brand
     """
-    all_products = []
-    
-    for query, sources in query_results.items():
-        for source_name, products in sources.items():
-            for product in products:
-                # Add query context to each product
-                product["matched_query"] = query
-                all_products.append(product)
-    
-    # Remove duplicates based on title and brand
     seen = set()
     unique_products = []
     
-    for product in all_products:
+    for product in results:
         identifier = (product.get('title', '').lower(), product.get('brand', '').lower())
         if identifier not in seen and identifier != ('', ''):
             seen.add(identifier)
@@ -56,12 +36,8 @@ if __name__ == "__main__":
     test_queries = ["black hoodie", "white sneakers"]
     results = aggregate_search_results(test_queries)
     
-    print(f"\n📊 Query-based results structure:")
-    for query, sources in results.items():
-        print(f"Query: {query}")
-        for source, products in sources.items():
-            print(f"  {source}: {len(products)} products")
+    print(f"\n📦 Total results: {len(results)} products")
     
-    # Test flattened version
-    flat_results = flatten_results_for_api(results)
-    print(f"\n📦 Flattened: {len(flat_results)} unique products")
+    # Test deduplication
+    unique_results = deduplicate_results(results)
+    print(f"📦 Unique results after deduplication: {len(unique_results)} products")

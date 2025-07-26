@@ -11,7 +11,7 @@ from typing import Dict, List, Any
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from query_builder_agent import gpt_build_queries, build_queries_from_style
-from aggregator_agent import aggregate_search_results, flatten_results_for_api
+from aggregator_agent import aggregate_search_results, deduplicate_results
 
 def search_by_style_api(style_summary: str, gender: str = "unisex", max_results: int = 20) -> Dict[str, Any]:
     """
@@ -30,10 +30,10 @@ def search_by_style_api(style_summary: str, gender: str = "unisex", max_results:
         queries = build_queries_from_style(style_summary)
         
         # Search all sources using user's exact pattern
-        query_results = aggregate_search_results(queries)
+        all_results = aggregate_search_results(queries)
         
-        # Flatten and deduplicate results for API
-        products = flatten_results_for_api(query_results)
+        # Deduplicate results
+        products = deduplicate_results(all_results)
         
         # Limit results
         limited_products = products[:max_results]
@@ -80,10 +80,10 @@ def search_by_query_api(query: str, gender: str = "unisex", max_results: int = 2
     """
     try:
         # Search all sources using user's exact pattern
-        query_results = aggregate_search_results([query])
+        all_results = aggregate_search_results([query])
         
-        # Flatten and deduplicate results for API
-        products = flatten_results_for_api(query_results)
+        # Deduplicate results
+        products = deduplicate_results(all_results)
         
         # Limit results
         limited_products = products[:max_results]
