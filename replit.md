@@ -50,7 +50,9 @@ TrendLens is an advanced AI-powered fashion platform that transforms personal st
 - Follows exact pattern with agent function list: `for agent_fn in [search_ssense, search_zara, search_asos]:`
 - Added robust error handling: `except Exception as e: print(f"Agent failed: {agent_fn.__name__} — {str(e)}")`
 - Created `deduplicate_results()` function for removing duplicate products
-- Simplified search functions following user's pattern: `def search_zara(query): print(f"Skipping Zara search for query: {query}"); return []`
+- Created individual agent files (ssense_agent.py, zara_agent.py, asos_agent.py) with clean import structure
+- Enhanced logging with result counts: `print(f"{agent_fn.__name__} → {len(results)} results")`
+- Added warning emojis for failed agents: `print(f"⚠️ {agent_fn.__name__} failed: {str(e)}")`
 
 ### ✅ Architecture Improvements
 - Implemented concurrent scraping with rate limiting and error handling

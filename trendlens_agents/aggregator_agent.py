@@ -1,7 +1,8 @@
-"""
-Aggregator Agent - Following user's exact pattern
-"""
-from web_agents.clean_agents import search_ssense, search_zara, search_asos
+# aggregator_agent.py
+
+from web_agents.ssense_agent import search_ssense
+from web_agents.zara_agent import search_zara
+from web_agents.asos_agent import search_asos
 
 def aggregate_search_results(queries):
     all_results = []
@@ -9,10 +10,11 @@ def aggregate_search_results(queries):
     for query in queries:
         for agent_fn in [search_ssense, search_zara, search_asos]:
             try:
-                result = agent_fn(query)
-                all_results += result
+                results = agent_fn(query)
+                print(f"{agent_fn.__name__} → {len(results)} results")
+                all_results += results
             except Exception as e:
-                print(f"Agent failed: {agent_fn.__name__} — {str(e)}")
+                print(f"⚠️ {agent_fn.__name__} failed: {str(e)}")
     
     return all_results
 
