@@ -5,6 +5,7 @@ import { like, or } from "drizzle-orm";
 import * as fs from 'fs';
 import * as path from 'path';
 import { fetchProducts } from './fetchProducts';
+import { pythonAgentService } from './pythonAgentIntegration';
 import { ProductRecommendation } from './productSources/types';
 
 /**
@@ -566,11 +567,62 @@ async function getRecommendations(
     if (colors.length > 0) console.log(`- Colors: ${colors.join(', ')}`);
     console.log(`- Gender: ${gender}`);
 
-    // 1. First try to get recommendations from all configured product sources
-    console.log("Attempting to fetch product recommendations from all available sources");
+    // 1. First try to get recommendations from Python web scraping agents
+    console.log("Attempting to fetch product recommendations from Python web scraping agents");
     
-    // Use our new unified fetchProducts module (handles all product sources)
-    const maxResults = 6; // Limit to 6 total recommendations
+    try {
+      // Build style summary from the analysis data
+      const styleSummary = [
+        ...styleKeywords,
+        ...categories,
+        ...colors.map(color => `${color} color`)
+      ].join(', ');
+      
+      console.log(`Searching with style summary: "${styleSummary}"`);
+      
+      // Use your Python agent system for web scraping
+      const pythonAgentResponse = await pythonAgentService.searchByStyleAnalysis(
+        styleSummary,
+        gender === 'ambiguous' ? 'unisex' : gender,
+        6 // maxResults
+      );
+      
+      if (pythonAgentResponse.success && pythonAgentResponse.products.length > 0) {
+        console.log(`Found ${pythonAgentResponse.products.length} products from Python web scraping agents`);
+        
+        // Convert Python agent results to ProductRecommendation format
+        const pythonProducts = pythonAgentResponse.products.map((product: any) => ({
+          id: product.id || Math.random().toString(),
+          name: product.name || 'Unknown Product',
+          price: product.price || 'Price not available',
+          brand: product.brand || 'Unknown Brand',
+          imageUrl: product.imageUrl || product.image_url || '',
+          productUrl: product.productUrl || product.product_url || '',
+          source: product.source || 'web_scraping',
+          description: product.description || '',
+          tags: product.tags || [],
+          colors: product.colors || '',
+          gender: product.gender || gender,
+          relevanceScore: product.relevance_score || 5
+        }));
+        
+        console.log("Products from Python web scraping agents:");
+        pythonProducts.slice(0, 3).forEach((product, index) => {
+          console.log(`#${index+1}: "${product.name}" from ${product.source} (score: ${product.relevanceScore})`);
+        });
+        
+        return pythonProducts;
+      } else {
+        console.log("No products found from Python web scraping agents, trying fallback sources");
+      }
+    } catch (error) {
+      console.error("Error from Python agents, falling back to other sources:", error);
+    }
+    
+    // 2. Fallback to existing fetchProducts system if Python agents fail
+    console.log("Attempting to fetch product recommendations from API sources as fallback");
+    
+    const maxResults = 6;
     const allRecommendations = await fetchProducts(
       styleKeywords,
       categories,
@@ -592,7 +644,7 @@ async function getRecommendations(
       return allRecommendations;
     }
 
-    // 2. If no external API recommendations, fallback to local database
+    // 3. If no external API recommendations, fallback to local database
     console.log("No external API recommendations found, searching local database");
     
     // Create conditions for colors, categories, and keywords
