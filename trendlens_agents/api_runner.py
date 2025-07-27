@@ -25,8 +25,8 @@ def search_by_style(style_summary, gender="unisex", max_results=20):
             # Build queries from style
             queries = build_queries_from_style(style_summary)
             
-            # Run aggregation directly
-            products = aggregate_search_results(queries)
+            # Run aggregation with gender filtering
+            products = aggregate_search_results(queries, gender)
             
         finally:
             # Always restore stdout

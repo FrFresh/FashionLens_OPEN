@@ -4,13 +4,13 @@ from web_agents.ssense_agent import search_ssense
 from web_agents.zara_agent import search_zara
 from web_agents.asos_agent import search_asos
 
-def aggregate_search_results(queries):
+def aggregate_search_results(queries, gender="unisex"):
     all_results = []
 
     for query in queries:
         for agent_fn in [search_ssense, search_zara, search_asos]:
             try:
-                results = agent_fn(query)
+                results = agent_fn(query, gender)
                 print(f"{agent_fn.__name__} → {len(results)} results")
                 all_results += results
             except Exception as e:
